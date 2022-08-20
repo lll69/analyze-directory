@@ -1,6 +1,8 @@
 package lll69.analyze;
 
 import android.annotation.SuppressLint;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
@@ -10,6 +12,7 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.google.android.material.appbar.MaterialToolbar;
 
@@ -189,6 +192,10 @@ public class AnalyzeActivity extends AppCompatActivity {
                         if (fileItem instanceof DirItem) {
                             currentItem = (DirItem) fileItem;
                             refresh(thread.root.getProgress(), true);
+                        } else {
+                            ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
+                                    .setPrimaryClip(ClipData.newPlainText(null, fileItem.path));
+                            Toast.makeText(AnalyzeActivity.this, R.string.copied, Toast.LENGTH_SHORT).show();
                         }
                     }
                 }

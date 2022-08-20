@@ -16,4 +16,5 @@
     <string name="empty_folder">空文件夹</string>
     <string name="permission_denied">没有权限</string>
     <string name="open_file">打开文件</string>
+    <string name="copied">已复制到剪贴板</string>
 </resources>
