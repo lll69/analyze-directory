@@ -32,6 +32,7 @@ public class AnalyzeThread extends Thread {
     @Override
     public void run() {
         size = (root = new DirItem(new File(path), this)).calcSize();
+        root.end = true;
         System.out.println(size);
     }
 }

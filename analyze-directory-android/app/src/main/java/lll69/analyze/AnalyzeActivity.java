@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
@@ -14,6 +15,9 @@ import android.widget.TextView;
 
 import com.google.android.material.appbar.MaterialToolbar;
 
+import java.io.File;
+import java.lang.reflect.Field;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -23,6 +27,7 @@ import java.util.List;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.res.TypedArrayUtils;
 import androidx.core.widget.ContentLoadingProgressBar;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -50,6 +55,8 @@ public class AnalyzeActivity extends AppCompatActivity {
         if (TextUtils.isEmpty(path)) {
             finish();
             return;
+        } else {
+            path = new File(path).getPath();
         }
         setContentView(R.layout.activity_analyze);
         setSupportActionBar(toolbar = findViewById(R.id.toolbar));
@@ -57,12 +64,26 @@ public class AnalyzeActivity extends AppCompatActivity {
         progressBar = findViewById(R.id.progress);
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         //setTitle(getString(R.string.analyze_details, (currentItem != null ? currentItem.path : path), 0.));
+        setTitle(" ");
+        toolbar.setTitle(" ");
         toolbar.setSubtitle(" ");
+        try {
+            Field f = Toolbar.class.getDeclaredField("mSubtitleTextView");
+            f.setAccessible(true);
+            TextView v = (TextView) f.get(toolbar);
+            v.setEllipsize(TextUtils.TruncateAt.START);
+            f = Toolbar.class.getDeclaredField("mTitleTextView");
+            f.setAccessible(true);
+            v = (TextView) f.get(toolbar);
+            v.setEllipsize(TextUtils.TruncateAt.START);
+        } catch (Throwable e) {
+            e.printStackTrace();
+        }
         thread = null;
         recyclerView.setAdapter(adapter = new Adapter());
         recyclerView.setLayoutManager(new LinearLayoutManager(this, VERTICAL, false));
 
-        refresh(0);
+        refresh(0, true);
         if (thread == null) {
             startService(new Intent(this, AnalyzeService.class).putExtra(EXTRA_PATH, path));
         }
@@ -80,7 +101,7 @@ public class AnalyzeActivity extends AppCompatActivity {
         return true;
     }
 
-    void refresh(double progress) {
+    void refresh(double progress, boolean refreshList) {
         if (thread == null) {
             for (AnalyzeService.TaskThread thread : App.getApp().threadList)
                 if (path.equals(thread.path))
@@ -90,14 +111,14 @@ public class AnalyzeActivity extends AppCompatActivity {
             if (progress >= 1)
                 toolbar.setSubtitle(null);
             else
-                toolbar.setSubtitle(thread.currentFile + thread.currentType);
+                toolbar.setSubtitle((currentItem != null && !path.equals(currentItem.path) ? currentItem.path : thread.currentFile + thread.currentType));
         }
         if (progress >= 1)
             setTitle(getString(R.string.analyze_finished, (currentItem != null ? currentItem.path : path)));
         else
             setTitle(getString(R.string.analyze_details, (currentItem != null ? currentItem.path : path), progress * 100));
         progressBar.setProgress((int) (progress * 10000));
-        if (currentItem != null) {
+        if (refreshList && currentItem != null) {
             cloneList(fileItems, currentItem.fileItems);
             Collections.sort(fileItems, Collections.reverseOrder(new Comparator<FileItem>() {
                 @Override
@@ -123,26 +144,32 @@ public class AnalyzeActivity extends AppCompatActivity {
 
         @Override
         public void run() {
+            int count = 0;
             double progress = 0;
             while (!(progress >= 1 || (thread != null && thread.size >= 0))) {
 
                 try {
-                    sleep(16);
+                    sleep(64);
                 } catch (Exception e) {
                     e.printStackTrace();
                     return;
                 }
+                count++;
                 if (thread != null && thread.root != null) {
                     progress = thread.root.getProgress();
                 }
                 final double p = progress;
-                runOnUiThread(() -> refresh(p));
+                final int finalCount = count;
+                runOnUiThread(() -> refresh(p, finalCount >= 4));
+                if (count >= 4) {
+                    count = 0;
+                }
             }
             if (thread != null && thread.root != null) {
                 progress = thread.root.getProgress();
             }
             final double p = progress;
-            runOnUiThread(() -> refresh(p));
+            runOnUiThread(() -> refresh(p, true));
         }
 
     }
@@ -165,7 +192,7 @@ public class AnalyzeActivity extends AppCompatActivity {
                         FileItem fileItem = fileItems.get(position);
                         if (fileItem instanceof DirItem) {
                             currentItem = (DirItem) fileItem;
-                            refresh(thread.root.getProgress());
+                            refresh(thread.root.getProgress(), true);
                         }
                     }
                 }
@@ -213,7 +240,7 @@ public class AnalyzeActivity extends AppCompatActivity {
     public void onBackPressed() {
         if (thread != null && thread.root != null && currentItem != null && currentItem.level > 0 && currentItem.parent != null) {
             currentItem = currentItem.parent;
-            refresh(thread.root.getProgress());
+            refresh(thread.root.getProgress(), true);
         } else
             super.onBackPressed();
     }

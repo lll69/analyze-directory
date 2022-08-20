@@ -59,7 +59,7 @@ public class AnalyzeService extends Service implements Runnable {
             if (t.root != null) {
                 double progress = t.root.getProgress();
                 if (progress < 1)
-                    t.notify.setContentTitle(getString(R.string.analyze_details, t.path, progress*100));
+                    t.notify.setContentTitle(getString(R.string.analyze_details, t.path, progress * 100));
                 else
                     t.notify.setContentTitle(getString(R.string.analyze_finished, t.path));
                 t.notify.setContentText(t.currentFile + t.currentType);

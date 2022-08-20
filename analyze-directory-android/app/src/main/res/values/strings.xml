@@ -2,7 +2,18 @@
     <string name="app_name">文件夹分析</string>
     <string name="analyze">分析</string>
     <string name="choose_directory">选择文件夹</string>
-    <string name="analyze_details">分析%1$s %2$.8f%%</string>
+    <string name="analyze_details">分析%2$.8f%%</string>
     <string name="analyze_finished">分析完成%1$s</string>
     <string name="grant_permission">请授予“%s”权限</string>
+    <string name="internal_storage">内部存储</string>
+    <string name="input_path">输入路径</string>
+    <string name="paste">粘贴</string>
+    <string name="ok">确定</string>
+    <string name="cancel">取消</string>
+    <string name="file_explorer">文件浏览器</string>
+    <string name="folder">文件夹</string>
+    <string name="folder_details">%1$d个文件夹，%2$d个文件</string>
+    <string name="empty_folder">空文件夹</string>
+    <string name="permission_denied">没有权限</string>
+    <string name="open_file">打开文件</string>
 </resources>

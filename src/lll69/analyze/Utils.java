@@ -17,6 +17,8 @@
 package lll69.analyze;
 
 import java.io.File;
+import java.lang.reflect.Method;
+import java.nio.file.Files;
 import java.util.concurrent.Callable;
 
 public class Utils {
@@ -25,6 +27,7 @@ public class Utils {
     public static final long MB = KB * KB;
     public static final long GB = MB * KB;
     public static final long TB = GB * KB;
+    public static final Method toPath = tryGet(null, () -> File.class.getDeclaredMethod("toPath"));
 
     public static <T> T tryGet(T defaultValue, Callable<T> get) {
         try {
@@ -46,5 +49,10 @@ public class Utils {
         else if (size >= KB)
             return String.format(String.format("%%.%dfKB", digit), size / KB);
         return size + "B";
+    }
+
+    public static boolean isLink(File file) {
+        if (toPath == null) return false;
+        return tryGet(false, () -> Files.isSymbolicLink(file.toPath()));
     }
 }

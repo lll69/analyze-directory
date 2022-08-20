@@ -33,9 +33,10 @@ public class FileItem {
     public final int level;
     public final String path, name;
     public final File[] fileList;
+    private volatile boolean calc = false;
 
     public static FileItem get(File file, DirItem parent) {
-        if (!tryGet(false, () -> Files.isSymbolicLink(file.toPath())) && !tryGet(true, file::isFile)) {
+        if (!Utils.isLink(file) && !tryGet(true, file::isFile)) {
             return new DirItem(file, parent);
         }
         return new FileItem(file, parent);
@@ -52,7 +53,7 @@ public class FileItem {
         analyzeThread = thread;
         path = file.getPath();
         name = file.getName();
-        isLink = tryGet(false, () -> Files.isSymbolicLink(file.toPath()));
+        isLink = Utils.isLink(file);
         isFile = isLink || tryGet(false, file::isFile);
         analyzeThread.currentFile = path;
         if (isFile) {
@@ -72,10 +73,20 @@ public class FileItem {
     public long calcSize() {
         analyzeThread.currentFile = path;
         analyzeThread.currentType = "";
+        if (!calc) {
+            calc = true;
+            addSize(fileSize < 0 ? 0 : fileSize);
+        }
         return fileSize < 0 ? 0 : fileSize;
     }
 
     public long getSize() {
         return fileSize < 0 ? 0 : fileSize;
+    }
+
+    protected void addSize(long size) {
+        if (parent != null) {
+            parent.addSize(size);
+        }
     }
 }

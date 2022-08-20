@@ -2,6 +2,7 @@ package lll69.analyze;
 
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -12,17 +13,24 @@ import android.provider.Settings;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
 import android.widget.ListView;
+import android.widget.ScrollView;
 import android.widget.Toast;
 
+import java.io.File;
 import java.util.ArrayList;
 
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
+import lll69.fileexplorer.FileExplorerView;
+import lll69.fileexplorer.FolderPath;
 
 import static android.Manifest.permission.READ_EXTERNAL_STORAGE;
 import static android.Manifest.permission_group.STORAGE;
@@ -49,6 +57,8 @@ public class MainActivity extends AppCompatActivity implements AdapterView.OnIte
                 String item = super.getItem(position);
                 if (CHOOSE.equals(item)) {
                     item = getString(R.string.choose_directory);
+                } else if (position == 0) {
+                    item = getString(R.string.internal_storage);
                 }
                 return item;
             }
@@ -81,7 +91,36 @@ public class MainActivity extends AppCompatActivity implements AdapterView.OnIte
 
     void open(String path) {
         if (CHOOSE.equals(path)) {
-
+            LinearLayout l = new LinearLayout(this);
+            l.setOrientation(LinearLayout.VERTICAL);
+            HorizontalScrollView scrollView = new HorizontalScrollView(this);
+            FolderPath p = new FolderPath(this);
+            scrollView.addView(p);
+            scrollView.setFillViewport(true);
+            l.addView(scrollView);
+            p.setPath(items.get(0) + "/");
+            p.setOnClickListener(new FolderPath.InputPathListener(this));
+            FileExplorerView v = new FileExplorerView(this);
+            l.addView(v);
+            v.bind(p);
+            v.onRefresh();
+            AlertDialog d = new AlertDialog.Builder(this)
+                    .setView(l)
+                    .setPositiveButton(R.string.ok, (dialog, which) -> {
+                        try {
+                            File f = new File(p.getPath());
+                            assert f.canRead();
+                            f.listFiles();
+                            startActivity(new Intent(this, AnalyzeActivity.class)
+                                    .putExtra(AnalyzeService.EXTRA_PATH, f.getPath()));
+                        } catch (Throwable e) {
+                            e.printStackTrace();
+                            Toast.makeText(this, R.string.permission_denied, Toast.LENGTH_SHORT).show();
+                        }
+                    })
+                    .setNegativeButton(R.string.cancel, null)
+                    .create();
+            d.show();
         } else {
             startActivity(new Intent(this, AnalyzeActivity.class)
                     .putExtra(AnalyzeService.EXTRA_PATH, path));

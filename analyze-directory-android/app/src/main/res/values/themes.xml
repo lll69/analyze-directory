@@ -39,4 +39,9 @@
         <item name="windowNoTitle">true</item>
         <item name="windowActionBar">false</item>
     </style>
+
+    <declare-styleable name="FolderPath">
+        <attr name="path" format="string" />
+    </declare-styleable>
+
 </resources>

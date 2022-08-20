@@ -23,6 +23,7 @@ public class DirItem extends FileItem {
     public ArrayList<FileItem> fileItems = new ArrayList<>();
     public long calcSize = -1;
     public long tempSize = 0;
+    volatile boolean end = false;
 
     public DirItem(File file, DirItem parent) {
         super(file, parent);
@@ -38,7 +39,7 @@ public class DirItem extends FileItem {
         if (calcSize >= 0) return calcSize;
         analyzeThread.currentFile = path;
         analyzeThread.currentType = "";
-        tempSize = 0;
+        calcSize = 0;
         fileItems = new ArrayList<>(fileList.length);
         for (int i = 0; i < fileList.length; i++) {
             fileItems.add(get(fileList[i], this));
@@ -46,9 +47,9 @@ public class DirItem extends FileItem {
         for (int i = 0; i < fileItems.size(); i++) {
             FileItem fileItem = fileItems.get(i);
             if (fileItem != null)
-                tempSize += fileItem.calcSize();
+                calcSize += fileItem.calcSize();
         }
-        return calcSize = tempSize;
+        return tempSize = calcSize;
     }
 
     @Override
@@ -58,6 +59,7 @@ public class DirItem extends FileItem {
 
     @Override
     public double getProgress() {
+        if (end) return 1;
         if (fileList.length == 0) return 1;
         if (fileItems == null) return 0;
         double progress = 0;
@@ -66,5 +68,11 @@ public class DirItem extends FileItem {
             progress += (fileItem == null ? 1 : fileItem.getProgress()) / fileList.length;
         }
         return progress;
+    }
+
+    @Override
+    protected void addSize(long size) {
+        tempSize += size;
+        super.addSize(size);
     }
 }
