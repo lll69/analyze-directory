@@ -3,9 +3,7 @@
 package lll69.fileexplorer;
 
 import java.util.ArrayList;
-import java.util.Collections;
 
-import androidx.annotation.CallSuper;
 import androidx.recyclerview.widget.RecyclerView;
 
 

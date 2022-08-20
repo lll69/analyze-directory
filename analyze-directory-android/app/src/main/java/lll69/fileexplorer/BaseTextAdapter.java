@@ -6,7 +6,6 @@ import android.text.TextUtils;
 import android.view.View;
 import android.widget.TextView;
 
-import java.lang.annotation.Annotation;
 import java.util.ArrayList;
 import java.util.Comparator;
 

@@ -2,8 +2,11 @@
 
 package lll69.fileexplorer;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.drawable.Drawable;
+import android.os.AsyncTask;
 import android.text.TextUtils;
 import android.util.Singleton;
 import android.view.View;
@@ -11,16 +14,17 @@ import android.webkit.MimeTypeMap;
 import android.widget.CheckBox;
 import android.widget.ImageView;
 
+import com.ipaulpro.afilechooser.utils.FileUtils;
+
 import java.io.File;
 import java.io.Serializable;
+import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 
 import androidx.annotation.NonNull;
-
-import com.ipaulpro.afilechooser.utils.FileUtils;
-
 import lll69.analyze.R;
 
 public class FilesAdapter extends BaseTextAdapter<FilesAdapter.ItemHolder, FilesAdapter.ItemInfo> implements BaseAdapter.OnItemLongClickListener {
@@ -29,6 +33,8 @@ public class FilesAdapter extends BaseTextAdapter<FilesAdapter.ItemHolder, Files
     private boolean canSelect = true;
     private boolean notify = false;
     private boolean checkboxAlwaysVisible = false;
+    private final ArrayList<AsyncTask<File, Void, Drawable>> iconTasks = new ArrayList<>();
+    private final HashMap<File, Drawable> appIcons = new HashMap<>();
 
     public FilesAdapter(ArrayList<ItemInfo> list, Context context) {
         super(list, R.layout.item_icon_text);
@@ -53,6 +59,9 @@ public class FilesAdapter extends BaseTextAdapter<FilesAdapter.ItemHolder, Files
         FileUtil.FileSize size;
         String fileName;
         String type;
+        Drawable smallIcon;
+        Runnable refreshIcons = () -> {
+        };
 
         public ItemInfo(File file) {
             this.file = file;
@@ -82,11 +91,9 @@ public class FilesAdapter extends BaseTextAdapter<FilesAdapter.ItemHolder, Files
             }
         }
 
+        @SuppressLint("StaticFieldLeak")
         private void setFileIcon() {
-            int i = fileName.lastIndexOf('.');
-            String ext = null;
-            if (i >= 0 && i < fileName.length())
-                ext = fileName.substring(fileName.lastIndexOf('.'));
+            String ext = FileUtil.getExtension(fileName);
             if (ext == null) return;
             type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
 
@@ -136,7 +143,7 @@ public class FilesAdapter extends BaseTextAdapter<FilesAdapter.ItemHolder, Files
         public ItemHolder(View view) {
             super(view);
             image = view.findViewById(R.id.image);
-            smallIcon = view.findViewById(R.id.icon);
+            smallIcon = view.findViewById(R.id.icon_small);
             check = view.findViewById(R.id.checkbox);
         }
     }
@@ -166,6 +173,10 @@ public class FilesAdapter extends BaseTextAdapter<FilesAdapter.ItemHolder, Files
             info.icon = context.getDrawable(info.iconRes);
         holder.icon.setImageDrawable(info.icon);
         holder.icon.setImageTintList(ColorStateList.valueOf(context.getColor(R.color.purple_500)));
+        info.refreshIcons = () -> {
+            holder.icon.setImageDrawable(info.icon);
+            holder.smallIcon.setImageDrawable(info.smallIcon);
+        };
         isSelecting = false;
         holder.check.setClickable(true);
         holder.check.setFocusable(true);
@@ -211,6 +222,10 @@ public class FilesAdapter extends BaseTextAdapter<FilesAdapter.ItemHolder, Files
     @Override
     public void setList(ArrayList<ItemInfo> list) {
         super.setList(list);
+        for (AsyncTask<File, Void, Drawable> task : iconTasks) {
+            task.cancel(true);
+        }
+        appIcons.clear();
     }
 
     @Override
@@ -228,10 +243,7 @@ public class FilesAdapter extends BaseTextAdapter<FilesAdapter.ItemHolder, Files
 
         @Override
         public int compare(ItemInfo o1, ItemInfo o2) {
-            if (o1.file.isDirectory() && o2.file.isFile()) {
-                return -1;
-            }
-            return o1.fileName.compareTo(o2.fileName);
+            return Collator.getInstance().compare(o1.fileName, o2.fileName);
         }
     }
 

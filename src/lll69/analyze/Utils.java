@@ -48,7 +48,7 @@ public class Utils {
             return String.format(String.format("%%.%dfMB", digit), size / MB);
         else if (size >= KB)
             return String.format(String.format("%%.%dfKB", digit), size / KB);
-        return size + "B";
+        return ((long) size) + "B";
     }
 
     public static boolean isLink(File file) {

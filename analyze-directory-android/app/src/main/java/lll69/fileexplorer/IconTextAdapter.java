@@ -1,7 +1,6 @@
 package lll69.fileexplorer;
 
 import android.graphics.drawable.Drawable;
-import android.text.TextUtils;
 import android.view.View;
 
 import java.util.ArrayList;
@@ -9,7 +8,6 @@ import java.util.ArrayList;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.appcompat.widget.AppCompatImageView;
-
 import lll69.analyze.R;
 
 public class IconTextAdapter extends BaseTextAdapter<IconTextAdapter.ItemHolder, IconTextAdapter.TextInfo> {

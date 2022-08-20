@@ -2,29 +2,17 @@
 
 package lll69.fileexplorer;
 
-import static android.content.DialogInterface.BUTTON_NEUTRAL;
-import static android.content.DialogInterface.BUTTON_POSITIVE;
-import static android.content.Intent.ACTION_VIEW;
-import static lll69.fileexplorer.FolderPath.FILE_SEP;
-import static lll69.fileexplorer.FolderPath.FILE_SEP_STR;
-
-import android.content.ClipboardManager;
+import android.app.Activity;
 import android.content.Context;
-import android.content.ContextWrapper;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.res.ColorStateList;
 import android.net.Uri;
-import android.os.Environment;
-import android.os.UserManager;
 import android.util.AttributeSet;
 import android.view.View;
 import android.webkit.MimeTypeMap;
-import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -33,15 +21,17 @@ import java.util.List;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
-
 import lll69.analyze.BuildConfig;
 import lll69.analyze.R;
 import lll69.fileexplorer.FilesAdapter.ItemInfo;
+
+import static android.content.Intent.ACTION_VIEW;
+import static lll69.fileexplorer.FolderPath.FILE_SEP;
+import static lll69.fileexplorer.FolderPath.FILE_SEP_STR;
 
 public class FileExplorerView
         extends CoordinatorLayout
@@ -51,6 +41,7 @@ public class FileExplorerView
     public static final String TAG = "FileExplorerView";
     private final RecyclerView recyclerView;
     private FilesAdapter adapter;
+    private final Activity activity;
     private final View prompt;
     private final TextView text;
     private final ImageView empty;
@@ -69,6 +60,7 @@ public class FileExplorerView
     public FileExplorerView(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
         inflate(context, R.layout.file_explorer_view, this);
+        activity = (Activity) context;
         prompt = findViewById(R.id.prompt);
         text = findViewById(R.id.text);
         empty = findViewById(R.id.empty);
@@ -95,35 +87,48 @@ public class FileExplorerView
 
     @Override
     public void onNavigated(String path, boolean fromUser) {
-        ArrayList<FilesAdapter.ItemInfo> list;
-        try {
-            list = FilesAdapter.convertList(adapter, new File(path).listFiles());
-            if (list.isEmpty()) {
-                text.setText(R.string.empty_folder);
-                text.setTextColor(textColor);
-                empty.setImageTintList(textColor);
-                prompt.setVisibility(VISIBLE);
-            } else {
-                prompt.setVisibility(GONE);
+        refresh.setRefreshing(true);
+        new Thread() {
+            @Override
+            public void run() {
+                ArrayList<FilesAdapter.ItemInfo> list;
+                try {
+                    list = FilesAdapter.convertList(adapter, new File(path).listFiles());
+                    ArrayList<ItemInfo> finalList = list;
+                    activity.runOnUiThread(() -> {
+                        if (finalList.isEmpty()) {
+                            text.setText(R.string.empty_folder);
+                            text.setTextColor(textColor);
+                            empty.setImageTintList(textColor);
+                            prompt.setVisibility(VISIBLE);
+                        } else {
+                            prompt.setVisibility(GONE);
+                        }
+                    });
+                } catch (Exception e) {
+                    e.printStackTrace();
+                    list = new ArrayList<>();
+                    ArrayList<ItemInfo> finalList1 = list;
+                    activity.runOnUiThread(() -> {
+                        ColorStateList error = ColorStateList.valueOf(getContext().getColor(R.color.purple_500));
+                        text.setTextColor(error);
+                        empty.setImageTintList(error);
+                        text.setText(R.string.permission_denied);
+                        prompt.setVisibility(VISIBLE);
+                        addFiles(path, finalList1);
+                    });
+                }
+                ArrayList<ItemInfo> finalList2 = list;
+                activity.runOnUiThread(() -> {
+                    adapter.setList(finalList2);
+                    Collections.sort(adapter.getList(), FilesAdapter.SortByName.singleton.get());
+
+                    adapter.notifyDataChanged();
+
+                    refresh.setRefreshing(false);
+                });
             }
-        } catch (Exception e) {
-            e.printStackTrace();
-            list = new ArrayList<>();
-            ColorStateList error = ColorStateList.valueOf(getContext().getColor(R.color.purple_500));
-            text.setTextColor(error);
-            empty.setImageTintList(error);
-            text.setText(R.string.permission_denied);
-            prompt.setVisibility(VISIBLE);
-            addFiles(path, list);
-        }
-        adapter.setList(list);
-        Collections.sort(adapter.getList(), FilesAdapter.SortByName.singleton.get());
-        if (fromUser) {
-            adapter.notifyDataChanged();
-        } else {
-            adapter.notifyItemRangeChanged(0, list.size());
-        }
-        refresh.setRefreshing(false);
+        }.start();
     }
 
     private void addFiles(String path, ArrayList<ItemInfo> list) {

@@ -4,7 +4,6 @@ package lll69.fileexplorer;
 
 import android.content.Context;
 import android.net.Uri;
-import android.webkit.MimeTypeMap;
 
 import com.ipaulpro.afilechooser.utils.FileUtils;
 

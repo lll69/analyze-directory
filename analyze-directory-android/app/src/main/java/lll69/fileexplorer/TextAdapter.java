@@ -4,8 +4,6 @@ import android.view.View;
 
 import java.util.ArrayList;
 
-import androidx.annotation.NonNull;
-
 public class TextAdapter extends BaseTextAdapter<BaseTextAdapter.ItemHolder, BaseTextAdapter.TextInfo> {
 
     public TextAdapter(ArrayList<TextInfo> list) {

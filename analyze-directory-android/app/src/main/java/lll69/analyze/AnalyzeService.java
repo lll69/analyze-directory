@@ -3,7 +3,6 @@ package lll69.analyze;
 import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Intent;
-import android.os.Environment;
 import android.os.Handler;
 import android.os.IBinder;
 import android.text.TextUtils;
@@ -65,9 +64,10 @@ public class AnalyzeService extends Service implements Runnable {
                 t.notify.setContentText(t.currentFile + t.currentType);
                 t.notify.setProgress(10000, (int) (progress * 10000), false);
                 if (foreground)
-                    startForeground(t.startId, t.notify.build());
+                    startForeground(App.getApp().threadList.indexOf(t) & 0x10000, t.notify.build());
                 else
-                    ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(t.startId, t.notify.build());
+                    ((NotificationManager) getSystemService(NOTIFICATION_SERVICE))
+                            .notify(App.getApp().threadList.indexOf(t) & 0x10000, t.notify.build());
             }
         }
     }
@@ -82,7 +82,7 @@ public class AnalyzeService extends Service implements Runnable {
     public class TaskThread extends AnalyzeThread {
         final int startId;
         long startTime, endTime;
-        NotificationCompat.Builder notify;
+        final NotificationCompat.Builder notify;
 
         public TaskThread(int startId) {
             this.startId = startId;

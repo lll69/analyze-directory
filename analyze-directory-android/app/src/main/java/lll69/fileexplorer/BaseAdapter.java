@@ -2,15 +2,15 @@
 
 package lll69.fileexplorer;
 
-import androidx.annotation.NonNull;
-import androidx.recyclerview.widget.RecyclerView;
-
 import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
 import java.util.ArrayList;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
 
 public abstract class BaseAdapter<VH extends RecyclerView.ViewHolder, ITEM> extends RecyclerView.Adapter<VH> {
     public static final String SELECTION_REFRESH_EVENT = "selection_refresh_event";
