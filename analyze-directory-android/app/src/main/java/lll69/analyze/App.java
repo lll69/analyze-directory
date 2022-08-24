@@ -29,4 +29,8 @@ public class App extends Application {
             e.printStackTrace();
         }
     }
+
+    public static void assertion(boolean assertion) throws AssertionError {
+        if (!assertion) throw new AssertionError();
+    }
 }

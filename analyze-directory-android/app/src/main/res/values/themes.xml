@@ -44,4 +44,6 @@
         <attr name="path" format="string" />
     </declare-styleable>
 
+    <item name="save" type="id" />
+
 </resources>

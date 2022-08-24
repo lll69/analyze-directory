@@ -7,8 +7,8 @@ android {
         applicationId "lll69.analyze"
         minSdkVersion 23
         targetSdkVersion 26
-        versionCode 2
-        versionName "1.2"
+        versionCode 3
+        versionName "1.2.1"
     }
 
     buildTypes {
@@ -34,5 +34,6 @@ dependencies {
     implementation 'androidx.constraintlayout:constraintlayout:2.0.4'
     implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
     implementation 'androidx.percentlayout:percentlayout:1.0.0'
+    implementation 'com.google.code.gson:gson:2.9.1'
     testImplementation 'junit:junit:4.+'
 }

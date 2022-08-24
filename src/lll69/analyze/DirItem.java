@@ -24,9 +24,12 @@ public class DirItem extends FileItem {
     public long calcSize = -1;
     public long tempSize = 0;
     volatile boolean end = false;
+    public long count = 0;
+    public long dirCount = 0;
 
     public DirItem(File file, DirItem parent) {
         super(file, parent);
+        dir();
     }
 
     public DirItem(File file, AnalyzeThread thread) {
@@ -72,7 +75,15 @@ public class DirItem extends FileItem {
 
     @Override
     protected void addSize(long size) {
+        count++;
         tempSize += size;
         super.addSize(size);
+    }
+
+    protected void dir() {
+        dirCount++;
+        if (parent != null) {
+            parent.dir();
+        }
     }
 }

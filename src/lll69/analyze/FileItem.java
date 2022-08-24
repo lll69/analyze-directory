@@ -17,7 +17,6 @@
 package lll69.analyze;
 
 import java.io.File;
-import java.nio.file.Files;
 
 import static lll69.analyze.Utils.EMPTY_FILE;
 import static lll69.analyze.Utils.tryGet;
@@ -64,6 +63,7 @@ public class FileItem {
         fileSize = tryGet(0L, file::length);
         fileList = tryGet(EMPTY_FILE, file::listFiles);
         analyzeThread.currentFile = path;
+        analyzeThread.count++;
     }
 
     public double getProgress() {

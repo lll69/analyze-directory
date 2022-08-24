@@ -31,6 +31,7 @@ import lll69.analyze.R;
 
 import static android.content.DialogInterface.BUTTON_NEUTRAL;
 import static android.content.DialogInterface.BUTTON_POSITIVE;
+import static lll69.analyze.App.assertion;
 
 /**
  * <p>显示文件夹路径</p>
@@ -212,7 +213,7 @@ public class FolderPath extends LinearLayout implements View.OnClickListener {
                     if (t.charAt(0) != FolderPath.FILE_SEP) t = FolderPath.FILE_SEP + t;
                     try {
                         File f = new File(t);
-                        assert f.exists();
+                        assertion(f.exists());
                         ((FolderPath) v).setPath(t);
                     } catch (Throwable e) {
                         e.printStackTrace();

@@ -198,16 +198,20 @@ public class FileExplorerView
 
     }
 
-    public void openFile(File file) {
+    public static void openFile(Context context, File file) {
         //Toast.makeText(getContext(), R.string.open_file, Toast.LENGTH_SHORT).show();
         Intent intent = new Intent(ACTION_VIEW).setDataAndType(
                 Uri.fromFile(file),
                 MimeTypeMap.getSingleton().getMimeTypeFromExtension(FileUtil.getExtension(file.getPath())));
 
         intent = Intent.createChooser(intent,
-                getContext().getString(R.string.open_file));
-        getContext().startActivity(intent);
+                context.getString(R.string.open_file));
+        context.startActivity(intent);
 
+    }
+
+    public void openFile(File file) {
+        openFile(getContext(), file);
     }
 
     @Override

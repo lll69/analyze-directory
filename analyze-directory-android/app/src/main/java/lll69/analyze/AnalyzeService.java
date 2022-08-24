@@ -1,6 +1,7 @@
 package lll69.analyze;
 
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
 import android.os.Handler;
@@ -64,10 +65,10 @@ public class AnalyzeService extends Service implements Runnable {
                 t.notify.setContentText(t.currentFile + t.currentType);
                 t.notify.setProgress(10000, (int) (progress * 10000), false);
                 if (foreground)
-                    startForeground(App.getApp().threadList.indexOf(t) & 0x10000, t.notify.build());
+                    startForeground(App.getApp().threadList.indexOf(t) | 0x10000, t.notify.build());
                 else
                     ((NotificationManager) getSystemService(NOTIFICATION_SERVICE))
-                            .notify(App.getApp().threadList.indexOf(t) & 0x10000, t.notify.build());
+                            .notify(App.getApp().threadList.indexOf(t) | 0x10000, t.notify.build());
             }
         }
     }
@@ -87,6 +88,15 @@ public class AnalyzeService extends Service implements Runnable {
         public TaskThread(int startId) {
             this.startId = startId;
             notify = new NotificationCompat.Builder(AnalyzeService.this, NOTIFY).setSmallIcon(R.mipmap.ic_launcher_round);
+        }
+
+        @Override
+        public synchronized void start() {
+            notify.setContentIntent(
+                    PendingIntent.getActivity(AnalyzeService.this, startId,
+                            new Intent(AnalyzeService.this, AnalyzeActivity.class)
+                                    .putExtra(EXTRA_PATH, path), 0));
+            super.start();
         }
 
         @Override

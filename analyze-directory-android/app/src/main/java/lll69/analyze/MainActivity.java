@@ -31,6 +31,7 @@ import lll69.fileexplorer.FolderPath;
 import static android.Manifest.permission.READ_EXTERNAL_STORAGE;
 import static android.Manifest.permission_group.STORAGE;
 import static android.os.Build.VERSION_CODES.O;
+import static lll69.analyze.App.assertion;
 
 public class MainActivity extends AppCompatActivity implements AdapterView.OnItemClickListener {
     public static final String CHOOSE = "choose";
@@ -105,7 +106,7 @@ public class MainActivity extends AppCompatActivity implements AdapterView.OnIte
                     .setPositiveButton(R.string.ok, (dialog, which) -> {
                         try {
                             File f = new File(p.getPath());
-                            assert f.canRead();
+                            assertion(f.canRead());
                             f.listFiles();
                             startActivity(new Intent(this, AnalyzeActivity.class)
                                     .putExtra(AnalyzeService.EXTRA_PATH, f.getPath()));

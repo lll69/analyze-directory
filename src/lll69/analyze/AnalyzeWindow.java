@@ -40,7 +40,7 @@ public class AnalyzeWindow extends JFrame {
         root.setLayout(new BoxLayout(root, BoxLayout.Y_AXIS));
         root.add(pathPanel = new JPanel());
         pathPanel.setLayout(new BoxLayout(pathPanel, BoxLayout.X_AXIS));
-        pathPanel.add(pathField = new JTextField("C:/Windows"));
+        pathPanel.add(pathField = new JTextField("C:\\Windows"));
         root.add(progressBar = new JProgressBar());
         progressBar.setStringPainted(true);
         progressBar.setMaximum(100000);
@@ -88,6 +88,8 @@ public class AnalyzeWindow extends JFrame {
     }
 
     private class ProgressThread extends Thread {
+        private String speed = "";
+
         public ProgressThread() {
             super("ProgressThread");
         }
@@ -95,17 +97,24 @@ public class AnalyzeWindow extends JFrame {
         @Override
         public void run() {
             double progress = 0;
+            int count = 0;
             while (!(progress >= 1 || (thread != null && thread.size >= 0))) {
                 try {
                     Thread.sleep(16);
                 } catch (Exception e) {
                     e.printStackTrace();
                 }
+                count++;
+                if (count >= 31) {
+                    count = 0;
+                    speed = thread.count * 2 + " items/s ";
+                    thread.count = 0;
+                }
                 if (thread.root != null) {
                     progress = thread.root.getProgress();
                     progressBar.setValue((int) (progress * 100000));
                     progressLabel.setText(String.format("%.8f%% ", progress * 100));
-                    resultLabel.setText(thread.currentFile + thread.currentType);
+                    resultLabel.setText(speed + thread.currentFile + thread.currentType);
                 }
             }
             endTime = System.currentTimeMillis();

@@ -17,4 +17,6 @@
     <string name="permission_denied">没有权限</string>
     <string name="open_file">打开文件</string>
     <string name="copied">已复制到剪贴板</string>
+    <string name="save">保存</string>
+    <string name="save_success">成功保存到%s</string>
 </resources>

@@ -1,13 +1,16 @@
 package lll69.analyze;
 
 import android.annotation.SuppressLint;
+import android.app.ProgressDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Environment;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
+import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
@@ -22,6 +25,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Date;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -31,6 +35,7 @@ import androidx.core.content.res.TypedArrayUtils;
 import androidx.core.widget.ContentLoadingProgressBar;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import lll69.fileexplorer.FileExplorerView;
 
 import static androidx.recyclerview.widget.RecyclerView.VERTICAL;
 import static lll69.analyze.AnalyzeService.EXTRA_PATH;
@@ -46,6 +51,13 @@ public class AnalyzeActivity extends AppCompatActivity {
     ArrayList<FileItem> fileItems = new ArrayList<>();
     DirItem currentItem;
     Adapter adapter;
+    boolean end;
+    Menu menu;
+    final Runnable createMenu = () -> {
+        if (menu != null) {
+            menu.add(0, R.id.save, 0, R.string.save);
+        }
+    };
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -96,8 +108,43 @@ public class AnalyzeActivity extends AppCompatActivity {
             case android.R.id.home:
                 onBackPressed();
                 break;
+            case R.id.save:
+                item.setEnabled(false);
+                save();
+                break;
         }
         return true;
+    }
+
+    void save() {
+        final SaveResult s = new SaveResult(thread.root, new File(getExternalFilesDir(null),
+                new Date().toLocaleString() + ".json"));
+        final ProgressDialog d = new ProgressDialog(this);
+        d.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
+        d.setMax((int) (thread.root.count + thread.root.dirCount));
+        d.show();
+        s.start();
+        new Thread() {
+            @Override
+            public void run() {
+                while (!s.end) {
+                    try {
+                        sleep(16);
+                    } catch (InterruptedException e) {
+                        e.printStackTrace();
+                        return;
+                    }
+                    runOnUiThread(() -> {
+                        d.setProgress((int) s.getWritten());
+                    });
+                }
+                runOnUiThread(() -> {
+                    Toast.makeText(AnalyzeActivity.this, getString(R.string.save_success,
+                            String.valueOf(getExternalFilesDir(null))), Toast.LENGTH_SHORT).show();
+                    d.dismiss();
+                });
+            }
+        }.start();
     }
 
     void refresh(double progress, boolean refreshList) {
@@ -107,14 +154,22 @@ public class AnalyzeActivity extends AppCompatActivity {
                     this.thread = thread;
         } else {
             if (currentItem == null) currentItem = thread.root;
-            if (progress >= 1)
+            if (progress >= 1) {
                 toolbar.setSubtitle(null);
-            else
+                if (!end) {
+                    end = true;
+                    createMenu.run();
+                }
+            } else
                 toolbar.setSubtitle((currentItem != null && !path.equals(currentItem.path) ? currentItem.path : thread.currentFile + thread.currentType));
         }
-        if (progress >= 1)
+        if (progress >= 1) {
             setTitle(getString(R.string.analyze_finished, (currentItem != null ? currentItem.path : path)));
-        else
+            if (!end) {
+                end = true;
+                createMenu.run();
+            }
+        } else
             setTitle(getString(R.string.analyze_details, (currentItem != null ? currentItem.path : path), progress * 100));
         progressBar.setProgress((int) (progress * 10000));
         if (refreshList && currentItem != null) {
@@ -134,6 +189,13 @@ public class AnalyzeActivity extends AppCompatActivity {
         super.onDestroy();
         if (progressThread != null)
             progressThread.interrupt();
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        this.menu = menu;
+        if (end) createMenu.run();
+        return super.onCreateOptionsMenu(menu);
     }
 
     class ProgressThread extends Thread {
@@ -193,11 +255,27 @@ public class AnalyzeActivity extends AppCompatActivity {
                             currentItem = (DirItem) fileItem;
                             refresh(thread.root.getProgress(), true);
                         } else {
+                            FileExplorerView.openFile(AnalyzeActivity.this, fileItem.file);
+                        }
+                    }
+                }
+            });
+            holder.itemView.setOnLongClickListener(new View.OnLongClickListener() {
+                @Override
+                public boolean onLongClick(View v) {
+                    int position = holder.getAdapterPosition();
+                    if (thread != null && thread.root != null && fileItems != null && position >= 0) {
+                        FileItem fileItem = fileItems.get(position);
+                        if (false) {
+                            currentItem = (DirItem) fileItem;
+                            refresh(thread.root.getProgress(), true);
+                        } else {
                             ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
                                     .setPrimaryClip(ClipData.newPlainText(null, fileItem.path));
                             Toast.makeText(AnalyzeActivity.this, R.string.copied, Toast.LENGTH_SHORT).show();
                         }
                     }
+                    return false;
                 }
             });
             if (thread == null || thread.root == null) {

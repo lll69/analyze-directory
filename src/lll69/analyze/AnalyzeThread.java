@@ -24,6 +24,7 @@ public class AnalyzeThread extends Thread {
     public long size = -1;
     public volatile String currentFile = "";
     public volatile String currentType = "";
+    public volatile long count;
 
     public AnalyzeThread() {
         super("AnalyzeThread");
