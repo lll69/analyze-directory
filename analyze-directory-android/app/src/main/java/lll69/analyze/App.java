@@ -1,9 +1,16 @@
 package lll69.analyze;
 
 import android.app.Application;
+import android.content.Context;
 import android.os.StrictMode;
+import android.preference.PreferenceManager;
 
+import java.nio.file.FileSystem;
+import java.nio.file.FileSystems;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
+
+import static lll69.analyze.MainActivity.MAX_LEVEL;
 
 public class App extends Application {
     private static App app;
@@ -14,6 +21,7 @@ public class App extends Application {
         super.onCreate();
         app = this;
         disableStrictMode();
+        Utils.setMaxLevel(App.readIntPref(this, MAX_LEVEL, Integer.MAX_VALUE));
     }
 
     public static App getApp() {
@@ -32,5 +40,13 @@ public class App extends Application {
 
     public static void assertion(boolean assertion) throws AssertionError {
         if (!assertion) throw new AssertionError();
+    }
+
+    public static void writeIntPref(Context context, String pref, int value) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit().putInt(pref, value).apply();
+    }
+
+    public static int readIntPref(Context context, String pref, int defValue) {
+        return PreferenceManager.getDefaultSharedPreferences(context).getInt(pref, defValue);
     }
 }

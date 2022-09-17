@@ -34,24 +34,25 @@ public class DetailsWindow extends JDialog implements ListSelectionListener, Win
     final JList<String> itemList;
     final JScrollPane scrollPane;
     final DirItem dirItem;
-    final ArrayList<FileItem> items;
+    ArrayList<FileItem> items;
+    boolean update = false;
+    boolean closed = false;
+
+    public DetailsWindow(Window window, DirItem it, boolean update) {
+        this(window, it);
+        update = true;
+        new UpdateThread().start();
+    }
 
     public DetailsWindow(Window window, DirItem it) {
-        super(window, it.path + FileItem.SEPARATOR + " Size:" + formatSize(it.getSize(), 3), ModalityType.APPLICATION_MODAL);
+        super(window, it.path + (it.path.endsWith(FileItem.SEPARATOR) ? "" : FileItem.SEPARATOR) + " 大小:" + formatSize(it.getSize(), 3), ModalityType.APPLICATION_MODAL);
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         setSize(400, 800);
         dirItem = it;
-        items = dirItem.fileItems;
         add(scrollPane = new JScrollPane());
         scrollPane.add(itemList = new JList<>());
         scrollPane.setViewportView(itemList);
-        Collections.sort(items, Collections.reverseOrder(new Comparator<FileItem>() {
-            @Override
-            public int compare(FileItem o1, FileItem o2) {
-                return Long.compare(o1.getSize(), o2.getSize());
-            }
-        }));
-        itemList.setListData(toStringVector(items));
+        update();
         itemList.addListSelectionListener(this);
         addWindowListener(this);
     }
@@ -70,7 +71,7 @@ public class DetailsWindow extends JDialog implements ListSelectionListener, Win
         if (index >= 0 && index < items.size()) {
             FileItem item = items.get(index);
             if (item instanceof DirItem) {
-                DetailsWindow window = new DetailsWindow(this, (DirItem) item);
+                DetailsWindow window = new DetailsWindow(this, (DirItem) item, update);
                 window.setLocation(getLocation());
                 window.show();
             }
@@ -81,13 +82,27 @@ public class DetailsWindow extends JDialog implements ListSelectionListener, Win
     @Override
     public void windowClosing(WindowEvent e) {
         if (dirItem.level == 0) {
-            if (JOptionPane.showConfirmDialog(this, "Are you sure to exit?",
+            if (JOptionPane.showConfirmDialog(this, "确定退出？",
                     UIManager.getString("OptionPane.titleText"), JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
                 dispose();
+                closed = true;
             }
         } else {
             dispose();
+            closed = true;
         }
+    }
+
+    void update() {
+        items = dirItem.fileItems;
+        Collections.sort(items, Collections.reverseOrder(new Comparator<FileItem>() {
+            @Override
+            public int compare(FileItem o1, FileItem o2) {
+                return Long.compare(o1.getSize(), o2.getSize());
+            }
+        }));
+        itemList.setListData(toStringVector(items));
+        setTitle(dirItem.path + (dirItem.path.endsWith(FileItem.SEPARATOR) ? "" : FileItem.SEPARATOR) + " 大小:" + formatSize(dirItem.getSize(), 3));
     }
 
     @Override
@@ -118,5 +133,21 @@ public class DetailsWindow extends JDialog implements ListSelectionListener, Win
     @Override
     public void windowDeactivated(WindowEvent e) {
 
+    }
+
+    class UpdateThread extends Thread {
+        @Override
+        public void run() {
+
+            while (!closed) {
+                try {
+                    Thread.sleep(256);
+                } catch (Exception e2) {
+                    e2.printStackTrace();
+                    return;
+                }
+                if (!closed) update();
+            }
+        }
     }
 }

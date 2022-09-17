@@ -61,7 +61,7 @@ public class FileItem {
             analyzeThread.currentType = " listing";
         }
         fileSize = tryGet(0L, file::length);
-        fileList = tryGet(EMPTY_FILE, file::listFiles);
+        fileList = level > Utils.maxLevel ? EMPTY_FILE : tryGet(EMPTY_FILE, file::listFiles);
         analyzeThread.currentFile = path;
         analyzeThread.count++;
     }

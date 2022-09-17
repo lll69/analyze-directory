@@ -2,6 +2,7 @@ package lll69.analyze;
 
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -9,9 +10,13 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.Settings;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
@@ -34,6 +39,7 @@ import static android.os.Build.VERSION_CODES.O;
 import static lll69.analyze.App.assertion;
 
 public class MainActivity extends AppCompatActivity implements AdapterView.OnItemClickListener {
+    public static final String MAX_LEVEL = "max_level";
     public static final String CHOOSE = "choose";
     public static final String NOTIFY = "notify";
     ListView listView;
@@ -122,5 +128,51 @@ public class MainActivity extends AppCompatActivity implements AdapterView.OnIte
             startActivity(new Intent(this, AnalyzeActivity.class)
                     .putExtra(AnalyzeService.EXTRA_PATH, path));
         }
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.main_menu, menu);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        switch (item.getItemId()) {
+            case R.id.settings:
+                openSettings();
+                break;
+            default:
+                return false;
+        }
+        return true;
+    }
+
+    void openSettings() {
+        EditText ed = new EditText(this);
+        ed.setInputType(EditorInfo.TYPE_CLASS_NUMBER);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.max_level)
+                .setMessage(R.string.max_level_summary)
+                .setView(ed)
+                .setPositiveButton(R.string.ok, (DialogInterface dialog, int which) -> {
+                    try {
+                        int num = Integer.parseInt(String.valueOf(ed.getText()));
+                        if (num < 8) {
+                            if (num <= 0) {
+                                App.writeIntPref(this, MAX_LEVEL, Integer.MAX_VALUE);
+                            } else {
+                                Toast.makeText(this, R.string.error_max_level, Toast.LENGTH_SHORT).show();
+                            }
+                            return;
+                        }
+                        App.writeIntPref(this, MAX_LEVEL, num);
+                    } catch (NumberFormatException e) {
+                        e.printStackTrace();
+                        Toast.makeText(this, R.string.error, Toast.LENGTH_SHORT).show();
+                    }
+                    Utils.setMaxLevel(App.readIntPref(this, MAX_LEVEL, Integer.MAX_VALUE));
+                })
+                .show();
     }
 }

@@ -18,16 +18,21 @@ package lll69.analyze;
 
 import java.io.File;
 import java.lang.reflect.Method;
-import java.nio.file.Files;
+import java.nio.file.FileSystem;
+import java.nio.file.FileSystems;
+import java.nio.file.LinkOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.concurrent.Callable;
 
 public class Utils {
+    public static final String VERSION = "1.2.2";
     public static final File[] EMPTY_FILE = new File[0];
     public static final long KB = 1024;
     public static final long MB = KB * KB;
     public static final long GB = MB * KB;
     public static final long TB = GB * KB;
     public static final Method toPath = tryGet(null, () -> File.class.getDeclaredMethod("toPath"));
+    public static int maxLevel = Integer.MAX_VALUE;
 
     public static <T> T tryGet(T defaultValue, Callable<T> get) {
         try {
@@ -52,7 +57,16 @@ public class Utils {
     }
 
     public static boolean isLink(File file) {
-        if (toPath == null) return false;
-        return tryGet(false, () -> Files.isSymbolicLink(file.toPath()));
+        try {
+            FileSystem f = FileSystems.getDefault();
+            BasicFileAttributes attr = f.provider().readAttributes(f.getPath(file.getPath()), BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+            return attr.isSymbolicLink() || attr.isOther();
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    public static void setMaxLevel(int maxLevel) {
+        Utils.maxLevel = maxLevel;
     }
 }

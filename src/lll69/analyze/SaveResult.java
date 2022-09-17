@@ -1,18 +1,10 @@
 package lll69.analyze;
 
 import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
 import com.google.gson.stream.JsonWriter;
 
-import java.io.BufferedWriter;
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.OutputStreamWriter;
-import java.lang.reflect.Type;
+import java.io.*;
 import java.nio.charset.StandardCharsets;
-
-import androidx.annotation.NonNull;
 
 public class SaveResult extends Thread {
     public final DirItem root;
@@ -70,7 +62,8 @@ public class SaveResult extends Thread {
         writer.beginObject();
         write("path", item.path);
         write("isFile", item.isFile);
-        write("isLink", item.isLink);
+        if (item.isLink)
+            write("isLink", item.isLink);
         if (item instanceof DirItem) {
             DirItem dir = (DirItem) item;
             write("size", dir.tempSize);
