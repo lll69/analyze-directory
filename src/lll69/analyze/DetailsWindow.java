@@ -19,6 +19,7 @@ package lll69.analyze;
 import java.awt.*;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -28,28 +29,45 @@ import javax.swing.*;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
 
+import lll69.analyze.view.FileItemBase;
+
 import static lll69.analyze.Utils.formatSize;
 
 public class DetailsWindow extends JDialog implements ListSelectionListener, WindowListener {
+    public static final String EXPLORER = "c:\\windows\\explorer.exe";
+    public static final String NAUTILUS = "/usr/bin/nautilus";
     final JList<String> itemList;
     final JScrollPane scrollPane;
+    final JPanel panel;
     final DirItem dirItem;
     ArrayList<FileItem> items;
     boolean update = false;
     boolean closed = false;
+    DirItem openItem;
+
+    public DetailsWindow(Window window, DirItem it, boolean update, DirItem openItem) {
+        this(window, it, update);
+        this.openItem = openItem;
+    }
 
     public DetailsWindow(Window window, DirItem it, boolean update) {
         this(window, it);
-        update = true;
-        new UpdateThread().start();
+        this.update = update;
+        if (update) new UpdateThread().start();
     }
 
     public DetailsWindow(Window window, DirItem it) {
-        super(window, it.path + (it.path.endsWith(FileItem.SEPARATOR) ? "" : FileItem.SEPARATOR) + " 大小:" + formatSize(it.getSize(), 3), ModalityType.APPLICATION_MODAL);
+        super(window, it.file.getName() + " 大小:" + formatSize(it.getSize(), 3), ModalityType.APPLICATION_MODAL);
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         setSize(400, 800);
         dirItem = it;
-        add(scrollPane = new JScrollPane());
+        add(panel = new JPanel());
+        panel.setLayout(new BorderLayout());
+        JTextArea pathArea = new JTextArea(it.path + (it.path.endsWith(FileItem.SEPARATOR) ? "" : FileItem.SEPARATOR));
+        pathArea.setEditable(false);
+        pathArea.setLineWrap(true);
+        panel.add(pathArea, BorderLayout.NORTH);
+        panel.add(scrollPane = new JScrollPane());
         scrollPane.add(itemList = new JList<>());
         scrollPane.setViewportView(itemList);
         update();
@@ -57,12 +75,21 @@ public class DetailsWindow extends JDialog implements ListSelectionListener, Win
         addWindowListener(this);
     }
 
-    public static Vector<String> toStringVector(ArrayList<FileItem> items) {
+    public static Vector<String> toStringVector(ArrayList<? extends FileItemBase> items, boolean showLevel, String split) {
         Vector<String> vector = new Vector<>(items.size());
-        for (FileItem item : items) {
-            vector.add(item.name + (item.isFile ? "" : FileItem.SEPARATOR) + "    " + formatSize(item.getSize(), 3));
+        for (FileItemBase item : items.toArray(new FileItemBase[0])) {
+            vector.add(item.getName() + (item.isFile() ? "" : split) + "    " + formatSize(item.getSize(), 3)
+                    + (showLevel ? "    " + item.getLevel() + "层" : ""));
         }
         return vector;
+    }
+
+    public static Vector<String> toStringVector(ArrayList<? extends FileItemBase> items, boolean showLevel) {
+        return toStringVector(items, showLevel, FileItem.SEPARATOR);
+    }
+
+    public static Vector<String> toStringVector(ArrayList<? extends FileItemBase> items) {
+        return toStringVector(items, false);
     }
 
     @Override
@@ -74,6 +101,23 @@ public class DetailsWindow extends JDialog implements ListSelectionListener, Win
                 DetailsWindow window = new DetailsWindow(this, (DirItem) item, update);
                 window.setLocation(getLocation());
                 window.show();
+            } else {
+                new Thread() {
+                    @Override
+                    public void run() {
+                        try {
+                            if ("\\".equals(FileItem.SEPARATOR) && new File(EXPLORER).exists()) {
+                                Runtime.getRuntime().exec(new String[]{EXPLORER, "/select,", item.file.getPath()});
+                            } else if ("/".equals(FileItem.SEPARATOR) && new File(NAUTILUS).exists()) {
+                                Runtime.getRuntime().exec(new String[]{NAUTILUS, "--select", item.file.getPath()});
+                            } else {
+                                Desktop.getDesktop().open(item.file.getParentFile());
+                            }
+                        } catch (Throwable t) {
+                            t.printStackTrace();
+                        }
+                    }
+                }.start();
             }
         }
         itemList.removeSelectionInterval(index, index);
@@ -94,7 +138,7 @@ public class DetailsWindow extends JDialog implements ListSelectionListener, Win
     }
 
     void update() {
-        items = dirItem.fileItems;
+        items = new ArrayList<>(dirItem.fileItems);
         Collections.sort(items, Collections.reverseOrder(new Comparator<FileItem>() {
             @Override
             public int compare(FileItem o1, FileItem o2) {
@@ -102,7 +146,34 @@ public class DetailsWindow extends JDialog implements ListSelectionListener, Win
             }
         }));
         itemList.setListData(toStringVector(items));
-        setTitle(dirItem.path + (dirItem.path.endsWith(FileItem.SEPARATOR) ? "" : FileItem.SEPARATOR) + " 大小:" + formatSize(dirItem.getSize(), 3));
+        setTitle(dirItem.file.getName() + " 大小:" + formatSize(dirItem.getSize(), 3));
+    }
+
+    @Override
+    public void show() {
+        new Thread() {
+            @Override
+            public void run() {
+                try {
+                    Thread.sleep(64);
+                } catch (InterruptedException e) {
+                    e.printStackTrace();
+                }
+                if (openItem != null) {
+                    DirItem item = openItem;
+                    while (item != null && item.parent != DetailsWindow.this.dirItem) {
+                        item = item.parent;
+                    }
+                    if (item != null) {
+                        DetailsWindow window = new DetailsWindow(DetailsWindow.this, item, update, openItem);
+                        window.setLocation(getLocation());
+                        window.show();
+                    }
+                }
+                openItem = null;
+            }
+        }.start();
+        super.show();
     }
 
     @Override

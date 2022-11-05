@@ -19,7 +19,7 @@ public class SaveResult extends Thread {
         this.file = file;
         try {
             file.getParentFile().mkdirs();
-            file.delete();
+            // file.delete();
             file.createNewFile();
         } catch (IOException e) {
             e.printStackTrace();
@@ -29,18 +29,23 @@ public class SaveResult extends Thread {
 
     @Override
     public void run() {
-        try (FileOutputStream fo = new FileOutputStream(file);
-             OutputStreamWriter ow = new OutputStreamWriter(fo, StandardCharsets.UTF_8);
-             BufferedWriter bw = new BufferedWriter(ow);
-             JsonWriter w = gson.newJsonWriter(bw)) {
+        try {
+            FileOutputStream fo = new FileOutputStream(file);
+            OutputStreamWriter ow = new OutputStreamWriter(fo, StandardCharsets.UTF_8);
+            BufferedWriter bw = new BufferedWriter(ow);
+            JsonWriter w = gson.newJsonWriter(bw);
             writer = w;
             writer.beginObject();
             write("version", "1.2");
             writer.name("info");
             write(root);
             writer.endObject();
+            w.close();
         } catch (Throwable e) {
             e.printStackTrace();
+            if (getUncaughtExceptionHandler() != getThreadGroup()) {
+                getUncaughtExceptionHandler().uncaughtException(this, e);
+            }
         }
         end = true;
     }
@@ -64,6 +69,8 @@ public class SaveResult extends Thread {
         write("isFile", item.isFile);
         if (item.isLink)
             write("isLink", item.isLink);
+        if (item.permission.length > 0)
+            write("perm", new String(item.permission));
         if (item instanceof DirItem) {
             DirItem dir = (DirItem) item;
             write("size", dir.tempSize);
@@ -71,7 +78,7 @@ public class SaveResult extends Thread {
             write("dirCount", dir.dirCount);
             writer.name("items");
             writer.beginArray();
-            for (FileItem fi : dir.fileItems) {
+            for (FileItem fi : dir.fileItems.toArray(new FileItem[0])) {
                 write(fi);
             }
             writer.endArray();

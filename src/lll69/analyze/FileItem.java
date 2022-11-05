@@ -17,11 +17,14 @@
 package lll69.analyze;
 
 import java.io.File;
+import java.nio.file.attribute.BasicFileAttributes;
+
+import lll69.analyze.view.FileItemBase;
 
 import static lll69.analyze.Utils.EMPTY_FILE;
 import static lll69.analyze.Utils.tryGet;
 
-public class FileItem {
+public class FileItem implements FileItemBase {
     public static final String SEPARATOR = File.separator;
     public final AnalyzeThread analyzeThread;
     public final File file;
@@ -32,6 +35,7 @@ public class FileItem {
     public final int level;
     public final String path, name;
     public final File[] fileList;
+    public final char[] permission;
     private volatile boolean calc = false;
 
     public static FileItem get(File file, DirItem parent) {
@@ -52,18 +56,46 @@ public class FileItem {
         analyzeThread = thread;
         path = file.getPath();
         name = file.getName();
-        isLink = Utils.isLink(file);
-        isFile = isLink || tryGet(false, file::isFile);
         analyzeThread.currentFile = path;
+        analyzeThread.currentType = "";
+        {
+            boolean success = false;
+            boolean isLink = false, isFile = false;
+            long fileSize = 0;
+            char[] permission = new char[0];
+            try {
+                if (Utils.readAttributes != null) {
+                    BasicFileAttributes attr = Utils.getFileAttr(file);
+                    if (attr != null) {
+                        isLink = attr.isSymbolicLink() || attr.isOther();
+                        isFile = isLink || attr.isRegularFile();
+                        fileSize = attr.size();
+                        permission = Utils.getPermission(attr);
+                        success = true;
+                    }
+                }
+            } catch (Throwable e) {
+                e.printStackTrace();
+            }
+            if (!success) {
+                isLink = false;
+                isFile = tryGet(false, file::isFile);
+                fileSize = tryGet(0L, file::length);
+            }
+            this.isLink = isLink;
+            this.isFile = isFile;
+            this.fileSize = fileSize;
+            this.permission = permission;
+        }
         if (isFile) {
             analyzeThread.currentType = "";
         } else {
             analyzeThread.currentType = " listing";
         }
-        fileSize = tryGet(0L, file::length);
         fileList = level > Utils.maxLevel ? EMPTY_FILE : tryGet(EMPTY_FILE, file::listFiles);
         analyzeThread.currentFile = path;
         analyzeThread.count++;
+        analyzeThread.onNewFile(this);
     }
 
     public double getProgress() {
@@ -80,6 +112,32 @@ public class FileItem {
         return fileSize < 0 ? 0 : fileSize;
     }
 
+    @Override
+    public String getPath() {
+        return path;
+    }
+
+    @Override
+    public String getName() {
+        return name;
+    }
+
+    @Override
+    public DirItem getParent() {
+        return parent;
+    }
+
+    @Override
+    public int getLevel() {
+        return level;
+    }
+
+    @Override
+    public boolean isFile() {
+        return isFile;
+    }
+
+    @Override
     public long getSize() {
         return fileSize < 0 ? 0 : fileSize;
     }

@@ -17,6 +17,7 @@
 package lll69.analyze;
 
 import java.io.File;
+import java.util.PriorityQueue;
 
 public class AnalyzeThread extends Thread {
     public DirItem root;
@@ -24,7 +25,8 @@ public class AnalyzeThread extends Thread {
     public long size = -1;
     public volatile String currentFile = "";
     public volatile String currentType = "";
-    public volatile long count;
+    public volatile int count;
+    public final PriorityQueue<FileItem> bigFiles = new PriorityQueue<>((o1, o2) -> Long.compare(o1.fileSize, o2.fileSize));
 
     public AnalyzeThread() {
         super("AnalyzeThread");
@@ -35,5 +37,9 @@ public class AnalyzeThread extends Thread {
         size = (root = new DirItem(new File(path), this)).calcSize();
         root.end = true;
         System.out.println(size);
+    }
+
+    public void onNewFile(FileItem item) {
+
     }
 }

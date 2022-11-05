@@ -25,14 +25,17 @@ import java.io.FileNotFoundException;
 
 import javax.swing.*;
 
+import lll69.analyze.view.LoadWindow;
+
 public class AnalyzeWindow extends JFrame implements WindowListener {
     AnalyzeThread thread;
     final JPanel root, progressPanel, pathPanel;
     final JTextField pathField;
     final JLabel progressLabel, resultLabel;
     final JProgressBar progressBar;
-    final JButton ok, result, save;
+    final JButton ok, result, save, bigFiles, deepFiles, saved;
     long startTime, endTime;
+    boolean activated = true;
 
     public AnalyzeWindow() {
         super("分析文件夹");
@@ -44,7 +47,7 @@ public class AnalyzeWindow extends JFrame implements WindowListener {
         root.setLayout(new BoxLayout(root, BoxLayout.Y_AXIS));
         root.add(pathPanel = new JPanel());
         pathPanel.setLayout(new BoxLayout(pathPanel, BoxLayout.X_AXIS));
-        pathPanel.add(pathField = new JTextField("C:\\"));
+        pathPanel.add(pathField = new JTextField("/".equals(FileItem.SEPARATOR) ? "/" : "C:\\"));
         root.add(progressBar = new JProgressBar());
         progressBar.setStringPainted(true);
         progressBar.setMaximum(100000);
@@ -52,12 +55,17 @@ public class AnalyzeWindow extends JFrame implements WindowListener {
         progressPanel.setLayout(new BoxLayout(progressPanel, BoxLayout.X_AXIS));
         progressPanel.setAlignmentX(LEFT_ALIGNMENT);
         progressPanel.add(ok = new JButton("分析"));
-        progressPanel.add(result = new JButton("查看"));
+        progressPanel.add(result = new JButton("查看结果"));
+        progressPanel.add(bigFiles = new JButton("大文件"));
+        progressPanel.add(deepFiles = new JButton("深文件"));
         progressPanel.add(save = new JButton("保存结果"));
         result.setVisible(false);
+        bigFiles.setVisible(false);
+        deepFiles.setVisible(false);
         save.setVisible(false);
         ok.setAlignmentX(LEFT_ALIGNMENT);
         progressPanel.add(progressLabel = new JLabel());
+        progressPanel.add(saved = new JButton("查看JSON"));
         progressPanel.add(resultLabel = new JLabel(String.format("当前版本：%s，请输入路径后点击“分析”按钮", Utils.VERSION)));
         ok.addActionListener(new ActionListener() {
             @Override
@@ -67,7 +75,12 @@ public class AnalyzeWindow extends JFrame implements WindowListener {
                     JOptionPane.showMessageDialog(AnalyzeWindow.this, "文件夹不存在！");
                 } else {
                     ok.setEnabled(false);
-                    analyze(pathField.getText());
+                    String path = pathField.getText();
+                    if (path.length() == 2 && path.charAt(1) == ':' && Character.isAlphabetic(path.charAt(0))) {
+                        path += FileItem.SEPARATOR;
+                        pathField.setText(path);
+                    }
+                    analyze(path);
                 }
             }
         });
@@ -75,6 +88,22 @@ public class AnalyzeWindow extends JFrame implements WindowListener {
             @Override
             public void actionPerformed(ActionEvent e) {
                 DetailsWindow window = new DetailsWindow(AnalyzeWindow.this, thread.root, true);
+                window.setLocationRelativeTo(null);
+                new Thread(window::show).start();
+            }
+        });
+        bigFiles.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                BigFilesWindow window = new BigFilesWindow(AnalyzeWindow.this, thread.root, true);
+                window.setLocationRelativeTo(null);
+                new Thread(window::show).start();
+            }
+        });
+        deepFiles.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                BigFilesWindow window = new BigFilesWindow.DeepFilesWindow(AnalyzeWindow.this, thread.root, true);
                 window.setLocationRelativeTo(null);
                 new Thread(window::show).start();
             }
@@ -89,6 +118,17 @@ public class AnalyzeWindow extends JFrame implements WindowListener {
                 }
             }
         });
+        saved.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                try {
+                    new LoadWindow(AnalyzeWindow.this);
+                } catch (FileNotFoundException ex) {
+                    ex.printStackTrace();
+                }
+                System.gc();
+            }
+        });
     }
 
     public void analyze(String path) {
@@ -98,14 +138,16 @@ public class AnalyzeWindow extends JFrame implements WindowListener {
         thread.start();
         new ProgressThread().start();
         result.setVisible(true);
+        bigFiles.setVisible(true);
+        deepFiles.setVisible(true);
         save.setVisible(false);
+        saved.setVisible(false);
     }
 
     void finish() {
         progressLabel.setText("");
-        resultLabel.setText(String.format("大小:%d,时间:%fs", thread.root.calcSize, (endTime - startTime) / 1000.));
+        resultLabel.setText(String.format("大小:%d,时间:%.3fs", thread.root.calcSize, (endTime - startTime) / 1000.));
         ok.setEnabled(true);
-        result.setVisible(true);
         save.setVisible(true);
         DetailsWindow window = new DetailsWindow(this, thread.root);
         window.setLocationRelativeTo(null);
@@ -113,7 +155,8 @@ public class AnalyzeWindow extends JFrame implements WindowListener {
     }
 
     public static void main(String[] args) throws Exception {
-        UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+        if ("\\".equals(FileItem.SEPARATOR))
+            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
         new AnalyzeWindow().show();
     }
 
@@ -148,12 +191,12 @@ public class AnalyzeWindow extends JFrame implements WindowListener {
 
     @Override
     public void windowActivated(WindowEvent e) {
-
+        activated = true;
     }
 
     @Override
     public void windowDeactivated(WindowEvent e) {
-
+        activated = false;
     }
 
     private class ProgressThread extends Thread {
@@ -170,7 +213,7 @@ public class AnalyzeWindow extends JFrame implements WindowListener {
             while (!(progress >= 1 || (thread != null && thread.size >= 0))) {
                 long d = System.currentTimeMillis();
                 try {
-                    Thread.sleep(16);
+                    Thread.sleep(activated ? 16 : 512);
                 } catch (Exception e) {
                     e.printStackTrace();
                 }

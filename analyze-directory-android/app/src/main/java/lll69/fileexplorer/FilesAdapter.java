@@ -66,7 +66,7 @@ public class FilesAdapter extends BaseTextAdapter<FilesAdapter.ItemHolder, Files
         public ItemInfo(File file) {
             this.file = file;
             title = fileName = file.getName();
-            if (file.isFile()) {
+            if (!file.isDirectory()) {
                 iconRes = R.drawable.ic_insert_drive_file_48dp;
                 try {
                     setFileIcon();

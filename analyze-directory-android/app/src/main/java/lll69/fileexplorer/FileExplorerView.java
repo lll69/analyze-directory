@@ -189,7 +189,7 @@ public class FileExplorerView
     @Override
     public void onItemClick(View item, int position, long id) {
         File file = adapter.getItem(position).file;
-        if (file.isFile()) {
+        if (!file.isDirectory()) {
             openFile(file);
             return;
         }
@@ -206,6 +206,7 @@ public class FileExplorerView
 
         intent = Intent.createChooser(intent,
                 context.getString(R.string.open_file));
+        intent.putExtra(Intent.EXTRA_ALTERNATE_INTENTS, new Intent(ACTION_VIEW, Uri.fromFile(file), context, OpenWithActivity.class));
         context.startActivity(intent);
 
     }

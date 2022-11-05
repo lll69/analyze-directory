@@ -7,6 +7,7 @@ import java.util.Date;
 
 import javax.swing.*;
 import javax.swing.filechooser.FileFilter;
+import javax.swing.filechooser.FileNameExtensionFilter;
 
 public class SaveWindow extends JDialog {
     final AnalyzeThread thread;
@@ -20,17 +21,9 @@ public class SaveWindow extends JDialog {
         File f = new File(t.root.file + FileItem.SEPARATOR + new Date().getTime() + ".json");
         JFileChooser c = new JFileChooser(t.root.file);
         c.setSelectedFile(f);
-        c.addChoosableFileFilter(new FileFilter() {
-            @Override
-            public boolean accept(File f) {
-                return f.getName().endsWith(".json");
-            }
-
-            @Override
-            public String getDescription() {
-                return "JSON";
-            }
-        });
+        FileFilter filter = new FileNameExtensionFilter("JSON", "json");
+        c.addChoosableFileFilter(filter);
+        c.setFileFilter(filter);
         if (c.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
             f = c.getSelectedFile();
         } else {
@@ -40,7 +33,7 @@ public class SaveWindow extends JDialog {
         s = new SaveResult(thread.root, f);
         add(progress = new JProgressBar(0, (int) (thread.root.count + thread.root.dirCount)));
         s.setUncaughtExceptionHandler((t1, e) -> {
-            JOptionPane.showMessageDialog(this, "错误：" + e.toString());
+            JOptionPane.showMessageDialog(this, "错误：" + e.toString(), "错误", JOptionPane.ERROR_MESSAGE);
             s.end = true;
         });
         s.start();

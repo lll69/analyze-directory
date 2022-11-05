@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="lll69.analyze">
 
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <application
         android:name=".App"
         android:allowBackup="false"
@@ -24,6 +24,11 @@
             android:name=".AnalyzeActivity"
             android:label="@string/analyze"
             android:theme="@style/AppTheme.NoActionBar" />
+
+        <activity
+            android:name="lll69.fileexplorer.OpenWithActivity"
+            android:label="@string/open_file"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <service
             android:name=".AnalyzeService"

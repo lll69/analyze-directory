@@ -19,7 +19,10 @@ package lll69.analyze;
 import java.io.File;
 import java.util.ArrayList;
 
-public class DirItem extends FileItem {
+import lll69.analyze.view.DirItemBase;
+import lll69.analyze.view.FileItemBase;
+
+public class DirItem extends FileItem implements DirItemBase {
     public ArrayList<FileItem> fileItems = new ArrayList<>();
     public long calcSize = -1;
     public long tempSize = 0;
@@ -66,6 +69,7 @@ public class DirItem extends FileItem {
         if (fileList.length == 0) return 1;
         if (fileItems == null) return 0;
         double progress = 0;
+        ArrayList<FileItem> fileItems = new ArrayList<>(this.fileItems);
         for (int i = 0; i < fileItems.size(); i++) {
             FileItem fileItem = fileItems.get(i);
             progress += (fileItem == null ? 1 : fileItem.getProgress()) / fileList.length;
@@ -85,5 +89,10 @@ public class DirItem extends FileItem {
         if (parent != null) {
             parent.dir();
         }
+    }
+
+    @Override
+    public ArrayList<? extends FileItemBase> getFileItems() {
+        return fileItems;
     }
 }
