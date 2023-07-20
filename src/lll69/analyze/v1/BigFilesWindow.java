@@ -1,4 +1,4 @@
-package lll69.analyze;
+package lll69.analyze.v1;
 
 import java.awt.*;
 import java.awt.event.WindowListener;
@@ -10,10 +10,10 @@ import javax.swing.*;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
 
-import lll69.analyze.view.DirItemBase;
-import lll69.analyze.view.FileItemBase;
+import lll69.analyze.v1.view.DirItemBase;
+import lll69.analyze.v1.view.FileItemBase;
 
-import static lll69.analyze.DetailsWindow.toStringVector;
+import static lll69.analyze.v1.DetailsWindow.toStringVector;
 
 public class BigFilesWindow extends JDialog implements ListSelectionListener {
     //*
@@ -58,12 +58,13 @@ public class BigFilesWindow extends JDialog implements ListSelectionListener {
         int index = itemList.getSelectedIndex();
         if (index >= 0 && index < items.size()) {
             DirItemBase item = items.get(index).getParent();
+            FileItemBase fItem = items.get(index);
             if (item != null) {
                 JDialog window;
-                if (item instanceof DirItem)
+                if (false && item instanceof DirItem)
                     window = new DetailsWindow(this, (DirItem) Utils.getRealParent(item), update, (DirItem) item);
                 else
-                    window = new DetailsWindow2(this, Utils.getRealParent(item), update, item);
+                    window = new DetailsWindow2(this, Utils.getRealParent(item), update, fItem);
                 window.removeWindowListener((WindowListener) window);
                 window.setDefaultCloseOperation(DISPOSE_ON_CLOSE);
                 window.setLocation(getLocation());

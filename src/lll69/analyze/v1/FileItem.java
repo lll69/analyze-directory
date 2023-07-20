@@ -14,20 +14,19 @@
  * limitations under the License.
  */
 
-package lll69.analyze;
+package lll69.analyze.v1;
 
 import java.io.File;
 import java.nio.file.attribute.BasicFileAttributes;
 
-import lll69.analyze.view.FileItemBase;
+import lll69.analyze.v1.view.FileItemBase;
 
-import static lll69.analyze.Utils.EMPTY_FILE;
-import static lll69.analyze.Utils.tryGet;
+import static lll69.analyze.v1.Utils.EMPTY_FILE;
+import static lll69.analyze.v1.Utils.tryGet;
 
 public class FileItem implements FileItemBase {
     public static final String SEPARATOR = File.separator;
     public final AnalyzeThread analyzeThread;
-    public final File file;
     public final DirItem parent;
     public final long fileSize;
     public final boolean isFile;
@@ -50,7 +49,6 @@ public class FileItem implements FileItemBase {
     }
 
     FileItem(File file, DirItem parent, int level, AnalyzeThread thread) {
-        this.file = file;
         this.parent = parent;
         this.level = level;
         analyzeThread = thread;
@@ -89,13 +87,18 @@ public class FileItem implements FileItemBase {
         }
         if (isFile) {
             analyzeThread.currentType = "";
+            fileList = EMPTY_FILE;
         } else {
             analyzeThread.currentType = " listing";
+            fileList = level > Utils.maxLevel ? EMPTY_FILE : tryGet(EMPTY_FILE, file::listFiles);
         }
-        fileList = level > Utils.maxLevel ? EMPTY_FILE : tryGet(EMPTY_FILE, file::listFiles);
         analyzeThread.currentFile = path;
         analyzeThread.count++;
         analyzeThread.onNewFile(this);
+    }
+
+    public File getFile() {
+        return new File(path);
     }
 
     public double getProgress() {

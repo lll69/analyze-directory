@@ -1,4 +1,4 @@
-package lll69.analyze;
+package lll69.analyze.v1;
 
 import com.google.gson.Gson;
 import com.google.gson.stream.JsonWriter;
@@ -7,6 +7,7 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 
 public class SaveResult extends Thread {
+    public static final String JSON_VERSION = "1.2";
     public final DirItem root;
     public final File file;
     public final Gson gson;
@@ -36,7 +37,7 @@ public class SaveResult extends Thread {
             JsonWriter w = gson.newJsonWriter(bw);
             writer = w;
             writer.beginObject();
-            write("version", "1.2");
+            write("version", JSON_VERSION);
             writer.name("info");
             write(root);
             writer.endObject();

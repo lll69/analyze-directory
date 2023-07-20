@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package lll69.analyze;
+package lll69.analyze.v1;
 
 import java.io.File;
 import java.util.PriorityQueue;
@@ -26,6 +26,8 @@ public class AnalyzeThread extends Thread {
     public volatile String currentFile = "";
     public volatile String currentType = "";
     public volatile int count;
+    public volatile boolean pause = false;
+    public volatile boolean paused = false;
     public final PriorityQueue<FileItem> bigFiles = new PriorityQueue<>((o1, o2) -> Long.compare(o1.fileSize, o2.fileSize));
 
     public AnalyzeThread() {

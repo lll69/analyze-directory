@@ -1,4 +1,4 @@
-package lll69.analyze.view;
+package lll69.analyze.v1.view;
 
 import com.google.gson.Gson;
 import com.google.gson.annotations.SerializedName;
@@ -6,6 +6,7 @@ import com.google.gson.annotations.SerializedName;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedList;
+import java.util.Objects;
 import java.util.Queue;
 
 public class LoadResult extends Thread {
@@ -64,6 +65,7 @@ public class LoadResult extends Thread {
             InputStreamReader or = new InputStreamReader(in, StandardCharsets.UTF_8);
             BufferedReader br = new BufferedReader(or);
             info = gson.fromJson(br, Info.class);
+            Objects.requireNonNull(info.dirItem.fileItems);
             addInfo(info.dirItem);
         } catch (Throwable e) {
             e.printStackTrace();

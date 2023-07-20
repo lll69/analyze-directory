@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package lll69.analyze;
+package lll69.analyze.v1;
 
 import java.io.File;
 import java.lang.reflect.Method;
@@ -28,11 +28,13 @@ import java.nio.file.attribute.PosixFilePermission;
 import java.util.Set;
 import java.util.concurrent.Callable;
 
-import lll69.analyze.view.DirItemBase;
-import lll69.analyze.view.FileItemBase;
+import lll69.analyze.v1.view.DirItemBase;
+import lll69.analyze.v1.view.FileItemBase;
+import lll69.analyze.v2.Utils2;
 
 public class Utils {
-    public static final String VERSION = "1.2.3";
+    public static final String VERSION = Utils2.VERSION;
+    public static final String MAX_JSON_VERSION = "1.2";
     public static final File[] EMPTY_FILE = new File[0];
     public static final long KB = 1024;
     public static final long MB = KB * KB;
@@ -45,6 +47,7 @@ public class Utils {
             FileSystems.getDefault().provider().readAttributes(new File("/").toPath(), PosixFileAttributes.class, LinkOption.NOFOLLOW_LINKS));
 
     public static int maxLevel = Integer.MAX_VALUE;
+    public static boolean changeTheme = true;
 
     public static <T> T tryGet(T defaultValue, Callable<T> get) {
         try {

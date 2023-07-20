@@ -14,13 +14,13 @@
  * limitations under the License.
  */
 
-package lll69.analyze;
+package lll69.analyze.v1;
 
 import java.io.File;
 import java.util.ArrayList;
 
-import lll69.analyze.view.DirItemBase;
-import lll69.analyze.view.FileItemBase;
+import lll69.analyze.v1.view.DirItemBase;
+import lll69.analyze.v1.view.FileItemBase;
 
 public class DirItem extends FileItem implements DirItemBase {
     public ArrayList<FileItem> fileItems = new ArrayList<>();
@@ -48,6 +48,17 @@ public class DirItem extends FileItem implements DirItemBase {
         calcSize = 0;
         fileItems = new ArrayList<>(fileList.length);
         for (int i = 0; i < fileList.length; i++) {
+            if (analyzeThread.pause) {
+                analyzeThread.paused = true;
+                while (analyzeThread.pause) {
+                    try {
+                        Thread.sleep(1000);
+                    } catch (InterruptedException e) {
+                        throw new InterruptedError(e);
+                    }
+                }
+                analyzeThread.paused = false;
+            }
             fileItems.add(get(fileList[i], this));
         }
         for (int i = 0; i < fileItems.size(); i++) {
@@ -94,5 +105,15 @@ public class DirItem extends FileItem implements DirItemBase {
     @Override
     public ArrayList<? extends FileItemBase> getFileItems() {
         return fileItems;
+    }
+
+    @Override
+    public int getCount() {
+        return (int) count;
+    }
+
+    @Override
+    public int getDirCount() {
+        return (int) dirCount;
     }
 }

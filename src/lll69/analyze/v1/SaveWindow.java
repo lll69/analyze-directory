@@ -1,4 +1,4 @@
-package lll69.analyze;
+package lll69.analyze.v1;
 
 import java.awt.*;
 import java.io.File;
@@ -8,6 +8,7 @@ import java.util.Date;
 import javax.swing.*;
 import javax.swing.filechooser.FileFilter;
 import javax.swing.filechooser.FileNameExtensionFilter;
+import javax.swing.plaf.metal.MetalLookAndFeel;
 
 public class SaveWindow extends JDialog {
     final AnalyzeThread thread;
@@ -18,13 +19,18 @@ public class SaveWindow extends JDialog {
         super(owner, "保存", true);
         // setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         thread = t;
-        File f = new File(t.root.file + FileItem.SEPARATOR + new Date().getTime() + ".json");
-        JFileChooser c = new JFileChooser(t.root.file);
+        File f = new File(t.root.path + FileItem.SEPARATOR + new Date().getTime() + ".json");
+        LookAndFeel prev = UIManager.getLookAndFeel();
+        if (Utils.changeTheme)
+            AnalyzeWindow.setLookAndFeel(prev instanceof MetalLookAndFeel ? prev : MetalLookAndFeel.class.getName());
+        JFileChooser c = new JFileChooser(t.root.path);
         c.setSelectedFile(f);
         FileFilter filter = new FileNameExtensionFilter("JSON", "json");
         c.addChoosableFileFilter(filter);
         c.setFileFilter(filter);
-        if (c.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
+        int flag = c.showSaveDialog(this);
+        AnalyzeWindow.setLookAndFeel(prev);
+        if (flag == JFileChooser.APPROVE_OPTION) {
             f = c.getSelectedFile();
         } else {
             dispose();

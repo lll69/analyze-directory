@@ -1,4 +1,4 @@
-package lll69.analyze.view;
+package lll69.analyze.v1.view;
 
 public interface FileItemBase {
     DirItemBase getParent();

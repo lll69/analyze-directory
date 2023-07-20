@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package lll69.analyze.view;
+package lll69.analyze.v1.view;
 
 import com.google.gson.annotations.SerializedName;
 

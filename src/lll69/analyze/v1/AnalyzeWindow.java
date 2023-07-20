@@ -14,8 +14,11 @@
  * limitations under the License.
  */
 
-package lll69.analyze;
+package lll69.analyze.v1;
 
+import com.google.gson.Gson;
+
+import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.WindowEvent;
@@ -25,7 +28,7 @@ import java.io.FileNotFoundException;
 
 import javax.swing.*;
 
-import lll69.analyze.view.LoadWindow;
+import lll69.analyze.v1.view.LoadWindow;
 
 public class AnalyzeWindow extends JFrame implements WindowListener {
     AnalyzeThread thread;
@@ -33,7 +36,7 @@ public class AnalyzeWindow extends JFrame implements WindowListener {
     final JTextField pathField;
     final JLabel progressLabel, resultLabel;
     final JProgressBar progressBar;
-    final JButton ok, result, save, bigFiles, deepFiles, saved;
+    final JButton settings, ok, pause, result, save, bigFiles, deepFiles, saved;
     long startTime, endTime;
     boolean activated = true;
 
@@ -55,10 +58,13 @@ public class AnalyzeWindow extends JFrame implements WindowListener {
         progressPanel.setLayout(new BoxLayout(progressPanel, BoxLayout.X_AXIS));
         progressPanel.setAlignmentX(LEFT_ALIGNMENT);
         progressPanel.add(ok = new JButton("分析"));
+        progressPanel.add(settings = new JButton("设置"));
+        progressPanel.add(pause = new JButton("暂停"));
         progressPanel.add(result = new JButton("查看结果"));
         progressPanel.add(bigFiles = new JButton("大文件"));
         progressPanel.add(deepFiles = new JButton("深文件"));
         progressPanel.add(save = new JButton("保存结果"));
+        pause.setVisible(false);
         result.setVisible(false);
         bigFiles.setVisible(false);
         deepFiles.setVisible(false);
@@ -70,73 +76,106 @@ public class AnalyzeWindow extends JFrame implements WindowListener {
         ok.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                File file = new File(pathField.getText());
-                if (!file.exists() || !file.isDirectory()) {
-                    JOptionPane.showMessageDialog(AnalyzeWindow.this, "文件夹不存在！");
-                } else {
-                    ok.setEnabled(false);
-                    String path = pathField.getText();
-                    if (path.length() == 2 && path.charAt(1) == ':' && Character.isAlphabetic(path.charAt(0))) {
-                        path += FileItem.SEPARATOR;
-                        pathField.setText(path);
+                if ("停止".equals(ok.getText())) {
+                    if (!thread.paused) {
+                        JOptionPane.showMessageDialog(AnalyzeWindow.this, "请先暂停！");
+                    } else {
+                        if (JOptionPane.showConfirmDialog(AnalyzeWindow.this, "确定停止？停止后将无法继续！",
+                                UIManager.getString("OptionPane.titleText"), JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
+                            thread.interrupt();
+                        }
                     }
-                    analyze(path);
+                } else {
+                    File file = new File(pathField.getText());
+                    if (!file.exists() || !file.isDirectory()) {
+                        JOptionPane.showMessageDialog(AnalyzeWindow.this, "文件夹不存在！");
+                    } else {
+                        String path = pathField.getText();
+                        if (path.length() == 2 && path.charAt(1) == ':' && Character.isAlphabetic(path.charAt(0))) {
+                            path += FileItem.SEPARATOR;
+                            pathField.setText(path);
+                        }
+                        analyze(path);
+                    }
                 }
             }
         });
-        result.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                DetailsWindow window = new DetailsWindow(AnalyzeWindow.this, thread.root, true);
-                window.setLocationRelativeTo(null);
-                new Thread(window::show).start();
+        pause.addActionListener(e -> {
+            if (thread != null) {
+                pause.setText(pause.getText() + "中");
+                thread.pause = !thread.pause;
+                pause.setEnabled(false);
             }
         });
-        bigFiles.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                BigFilesWindow window = new BigFilesWindow(AnalyzeWindow.this, thread.root, true);
-                window.setLocationRelativeTo(null);
-                new Thread(window::show).start();
+        settings.addActionListener(e -> {
+            Window window = new SettingsWindow(this);
+            window.setLocationRelativeTo(null);
+            window.show();
+            SwingUtilities.updateComponentTreeUI(this);
+        });
+        result.addActionListener(e -> {
+            Window window = new DetailsWindow(this, thread.root, true);
+            window.setLocationRelativeTo(null);
+            new Thread(window::show).start();
+        });
+        bigFiles.addActionListener(e -> {
+            BigFilesWindow window = new BigFilesWindow(AnalyzeWindow.this, thread.root, true);
+            window.setLocationRelativeTo(null);
+            new Thread(window::show).start();
+        });
+        deepFiles.addActionListener(e -> {
+            BigFilesWindow window = new BigFilesWindow.DeepFilesWindow(this, thread.root, true);
+            window.setLocationRelativeTo(null);
+            new Thread(window::show).start();
+        });
+        save.addActionListener(e -> {
+            try {
+                new SaveWindow(this, thread);
+            } catch (FileNotFoundException ex) {
+                //ex.printStackTrace();
             }
         });
-        deepFiles.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                BigFilesWindow window = new BigFilesWindow.DeepFilesWindow(AnalyzeWindow.this, thread.root, true);
-                window.setLocationRelativeTo(null);
-                new Thread(window::show).start();
+        saved.addActionListener(e -> {
+            try {
+                new LoadWindow(this, null);
+            } catch (FileNotFoundException ex) {
+                //ex.printStackTrace();
             }
+            System.gc();
         });
-        save.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                try {
-                    new SaveWindow(AnalyzeWindow.this, thread);
-                } catch (FileNotFoundException ex) {
-                    //ex.printStackTrace();
-                }
-            }
-        });
-        saved.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                try {
-                    new LoadWindow(AnalyzeWindow.this);
-                } catch (FileNotFoundException ex) {
-                    ex.printStackTrace();
-                }
-                System.gc();
-            }
-        });
+        checkGson();
+    }
+
+    void checkGson() {
+        try {
+            Class.forName(Gson.class.getCanonicalName());
+        } catch (ClassNotFoundException e) {
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(this, "没有 GSON，无法加载或保存 JSON 文件");
+        }
     }
 
     public void analyze(String path) {
         startTime = System.currentTimeMillis();
         thread = new AnalyzeThread();
         thread.path = path;
+        thread.setUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+            @Override
+            public void uncaughtException(Thread t, Throwable e) {
+                if (!(e instanceof InterruptedError))
+                    JOptionPane.showMessageDialog(AnalyzeWindow.this,
+                            "错误：" + (e instanceof OutOfMemoryError || e instanceof StackOverflowError ? "内存不够！\n" : "") + e.toString(),
+                            "错误", JOptionPane.ERROR_MESSAGE);
+                if (thread.root != null) {
+                    thread.root.end = true;
+                    thread.size = thread.root.calcSize;
+                }
+            }
+        });
         thread.start();
         new ProgressThread().start();
+        ok.setText("停止");
+        pause.setVisible(true);
         result.setVisible(true);
         bigFiles.setVisible(true);
         deepFiles.setVisible(true);
@@ -147,6 +186,8 @@ public class AnalyzeWindow extends JFrame implements WindowListener {
     void finish() {
         progressLabel.setText("");
         resultLabel.setText(String.format("大小:%d,时间:%.3fs", thread.root.calcSize, (endTime - startTime) / 1000.));
+        pause.setVisible(false);
+        ok.setText("分析");
         ok.setEnabled(true);
         save.setVisible(true);
         DetailsWindow window = new DetailsWindow(this, thread.root);
@@ -155,9 +196,22 @@ public class AnalyzeWindow extends JFrame implements WindowListener {
     }
 
     public static void main(String[] args) throws Exception {
-        if ("\\".equals(FileItem.SEPARATOR))
-            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-        new AnalyzeWindow().show();
+        //if ("\\".equals(FileItem.SEPARATOR))
+        setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+        //setLookAndFeel("javax.swing.plaf.nimbus.NimbusLookAndFeel");
+        new AnalyzeWindow().setVisible(true);
+    }
+
+    public static void setLookAndFeel(Object lookAndFeel) {
+        try {
+            if (lookAndFeel instanceof LookAndFeel) {
+                UIManager.setLookAndFeel((LookAndFeel) lookAndFeel);
+            } else {
+                UIManager.setLookAndFeel(lookAndFeel.toString());
+            }
+        } catch (Throwable e) {
+            e.printStackTrace();
+        }
     }
 
     @Override
@@ -229,10 +283,13 @@ public class AnalyzeWindow extends JFrame implements WindowListener {
                     progressLabel.setText(String.format("%.8f%% ", progress * 100));
                     resultLabel.setText(speed + thread.currentFile + thread.currentType);
                 }
+                if (thread.pause == thread.paused) {
+                    pause.setText(thread.pause ? "继续" : "暂停");
+                    pause.setEnabled(true);
+                }
             }
             endTime = System.currentTimeMillis();
             SwingUtilities.invokeLater(AnalyzeWindow.this::finish);
         }
-
     }
 }

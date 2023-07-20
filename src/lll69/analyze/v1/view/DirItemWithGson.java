@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package lll69.analyze.view;
+package lll69.analyze.v1.view;
 
 import java.util.ArrayList;
 
@@ -42,5 +42,15 @@ public class DirItemWithGson extends FileItemWithGson implements DirItemBase {
     @Override
     public ArrayList<? extends FileItemBase> getFileItems() {
         return fileItems;
+    }
+
+    @Override
+    public int getCount() {
+        return count;
+    }
+
+    @Override
+    public int getDirCount() {
+        return dirCount;
     }
 }

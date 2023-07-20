@@ -14,12 +14,11 @@
  * limitations under the License.
  */
 
-package lll69.analyze;
+package lll69.analyze.v1;
 
 import java.awt.*;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
-import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -29,9 +28,10 @@ import javax.swing.*;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
 
-import lll69.analyze.view.FileItemBase;
+import lll69.analyze.v1.view.DirItemBase;
+import lll69.analyze.v1.view.FileItemBase;
 
-import static lll69.analyze.Utils.formatSize;
+import static lll69.analyze.v1.Utils.formatSize;
 
 public class DetailsWindow extends JDialog implements ListSelectionListener, WindowListener {
     public static final String EXPLORER = "c:\\windows\\explorer.exe";
@@ -57,7 +57,7 @@ public class DetailsWindow extends JDialog implements ListSelectionListener, Win
     }
 
     public DetailsWindow(Window window, DirItem it) {
-        super(window, it.file.getName() + " 大小:" + formatSize(it.getSize(), 3), ModalityType.APPLICATION_MODAL);
+        super(window, it.getName() + " 大小:" + formatSize(it.getSize(), 3), ModalityType.APPLICATION_MODAL);
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         setSize(400, 800);
         dirItem = it;
@@ -79,7 +79,9 @@ public class DetailsWindow extends JDialog implements ListSelectionListener, Win
         Vector<String> vector = new Vector<>(items.size());
         for (FileItemBase item : items.toArray(new FileItemBase[0])) {
             vector.add(item.getName() + (item.isFile() ? "" : split) + "    " + formatSize(item.getSize(), 3)
-                    + (showLevel ? "    " + item.getLevel() + "层" : ""));
+                    + (showLevel ? "    " + item.getLevel() + "层" : "") +
+                    (item instanceof DirItemBase ? "    " + (((DirItemBase) item).getDirCount() - 1) + "个文件夹" +
+                            "    " + ((DirItemBase) item).getCount() + "个文件" : ""));
         }
         return vector;
     }
@@ -93,7 +95,7 @@ public class DetailsWindow extends JDialog implements ListSelectionListener, Win
     }
 
     @Override
-    public void valueChanged(ListSelectionEvent e) {
+    public void valueChanged(ListSelectionEvent arg0) {
         int index = itemList.getSelectedIndex();
         if (index >= 0 && index < items.size()) {
             FileItem item = items.get(index);
@@ -102,25 +104,10 @@ public class DetailsWindow extends JDialog implements ListSelectionListener, Win
                 window.setLocation(getLocation());
                 window.show();
             } else {
-                new Thread() {
-                    @Override
-                    public void run() {
-                        try {
-                            if ("\\".equals(FileItem.SEPARATOR) && new File(EXPLORER).exists()) {
-                                Runtime.getRuntime().exec(new String[]{EXPLORER, "/select,", item.file.getPath()});
-                            } else if ("/".equals(FileItem.SEPARATOR) && new File(NAUTILUS).exists()) {
-                                Runtime.getRuntime().exec(new String[]{NAUTILUS, "--select", item.file.getPath()});
-                            } else {
-                                Desktop.getDesktop().open(item.file.getParentFile());
-                            }
-                        } catch (Throwable t) {
-                            t.printStackTrace();
-                        }
-                    }
-                }.start();
+                new OpenFileThread(FileItem.SEPARATOR.charAt(0), item).start();
             }
         }
-        itemList.removeSelectionInterval(index, index);
+        //itemList.removeSelectionInterval(index, index);
     }
 
     @Override
@@ -146,7 +133,7 @@ public class DetailsWindow extends JDialog implements ListSelectionListener, Win
             }
         }));
         itemList.setListData(toStringVector(items));
-        setTitle(dirItem.file.getName() + " 大小:" + formatSize(dirItem.getSize(), 3));
+        setTitle(dirItem.getName() + " 大小:" + formatSize(dirItem.getSize(), 3));
     }
 
     @Override
