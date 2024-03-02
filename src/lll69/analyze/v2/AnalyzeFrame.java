@@ -20,6 +20,7 @@ import javax.swing.event.PopupMenuListener;
 import javax.swing.event.TableModelEvent;
 import javax.swing.filechooser.FileFilter;
 import javax.swing.filechooser.FileNameExtensionFilter;
+import javax.swing.plaf.metal.MetalLookAndFeel;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.TableColumn;
 import javax.swing.table.TableRowSorter;
@@ -38,8 +39,10 @@ public class AnalyzeFrame extends JFrame {
     private static final char[] CURRENT_DIR_CH = CURRENT_DIR.toCharArray();
     public static final String UP_DIR = "..";
     private static final char[] UP_DIR_CH = UP_DIR.toCharArray();
-    public static final int BIG_FILES_COUNT = 2048;
-    public static final int DEEP_FILES_COUNT = 2048;
+    public static int BIG_FILES_COUNT = 2048;
+    public static int DEEP_FILES_COUNT = 2048;
+    public static boolean USE_NEW_LOADER = true;
+    public static boolean USE_NEW_WRITER = true;
 
     public static final String[] columnNames = new String[]{"类型", "名称", "大小", "深度"};
     public static final FileItem[] EMPTY_FILE_ITEM = new FileItem[0];
@@ -228,7 +231,7 @@ public class AnalyzeFrame extends JFrame {
             addMouseAndKeyListener(searchTable, () -> onTableClick(searchTable, searchModel, searchSorter));
             generateCopyPathMenu(searchTable, searchTable, searchModel);
 
-            mainTab.setSelectedIndex(3);
+            //mainTab.setSelectedIndex(3);
         } // mainPanel
         {
             add(bottomPanel = new JPanel(), BorderLayout.SOUTH);
@@ -305,36 +308,65 @@ public class AnalyzeFrame extends JFrame {
             JOptionPane.showMessageDialog(this, "文件已存在!", getTitle(), JOptionPane.ERROR_MESSAGE);
             return;
         }
+        if (USE_NEW_WRITER) {
+            saveJsonNew(file);
+        } else {
+            ProgressDialog d = new ProgressDialog(this, false, (int) file.length());
+            new Thread(d::show).start();
+            new Thread(() -> {
+                try {
+                    FileOutputStream fo = new FileOutputStream(file);
+                    //OutputStreamWithProgress ot = new OutputStreamWithProgress(fo);
+                    //d.stream = ot;
+                    BufferedOutputStream bo = new BufferedOutputStream(fo);
+                    OutputStreamWriter ow = new OutputStreamWriter(bo, StandardCharsets.UTF_8);
+                    GsonData20 data = new GsonData20(Utils2.VERSION);
+                    data.path = thread.file;
+                    FileItem[] items = thread.items.toArray(EMPTY_FILE_ITEM);
+                    data.data = new ArrayList<>(items.length);
+                    for (FileItem fi : items) {
+                        FileItemGson out = new FileItemGson();
+                        copyFrom(out, fi);
+                        data.data.add(out);
+                    }
+                    new Gson().toJson(data, GsonData20.class, ow);
+                    ow.flush();
+                    bo.flush();
+                    ow.close();
+                    bo.close();
+                } catch (Throwable e) {
+                    e.printStackTrace();
+                    JOptionPane.showMessageDialog(this, "保存错误: " + e, getTitle(), JOptionPane.ERROR_MESSAGE);
+                }
+                d.dispose();
+            }).start();
+        }
+    }
+
+    void saveJsonNew(File file) {
         ProgressDialog d = new ProgressDialog(this, false, (int) file.length());
-        Thread t;
-        (t = new Thread(d::show)).start();
+        new Thread(d::show).start();
         new Thread(() -> {
             try {
-                t.join();
-                Thread.sleep(100);
                 FileOutputStream fo = new FileOutputStream(file);
                 //OutputStreamWithProgress ot = new OutputStreamWithProgress(fo);
                 //d.stream = ot;
-                OutputStreamWriter ow = new OutputStreamWriter(fo, StandardCharsets.UTF_8);
-                GsonData20 data = new GsonData20(Utils2.VERSION);
-                data.path = thread.file;
-                FileItem[] items = thread.items.toArray(EMPTY_FILE_ITEM);
-                data.data = new ArrayList<>(items.length);
-                for (FileItem fi : items) {
-                    FileItemGson out = new FileItemGson();
-                    copyFrom(out, fi);
-                    data.data.add(out);
-                }
-                new Gson().toJson(data, GsonData20.class, ow);
-                ow.flush();
+                BufferedOutputStream bo = new BufferedOutputStream(fo);
+                OutputStreamWriter ow = new OutputStreamWriter(bo, StandardCharsets.UTF_8);
+                SaveJson20 writer = new SaveJson20(Utils2.VERSION);
+                writer.path = thread.file;
+                writer.items = thread.items;
+                writer.write(ow);
+                bo.flush();
                 ow.close();
+                bo.close();
                 fo.close();
             } catch (Throwable e) {
                 e.printStackTrace();
                 JOptionPane.showMessageDialog(this, "保存错误: " + e, getTitle(), JOptionPane.ERROR_MESSAGE);
             }
             d.dispose();
-        }).run();
+        }).start();
     }
 
     void loadJson(String path) {
@@ -347,11 +379,19 @@ public class AnalyzeFrame extends JFrame {
                 return;
             }
             if (BROWSE_FILE.equals(path)) {
+                LookAndFeel laf = UIManager.getLookAndFeel();
+                if (Utils2.changeTheme) {
+                    setLookAndFeel(new MetalLookAndFeel());
+                }
                 JFileChooser chooser = new JFileChooser();
                 FileFilter filter = new FileNameExtensionFilter("JSON", "json");
                 chooser.addChoosableFileFilter(filter);
                 chooser.setFileFilter(filter);
-                if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+                int result = chooser.showOpenDialog(this);
+                if (Utils2.changeTheme) {
+                    setLookAndFeel(laf);
+                }
+                if (result == JFileChooser.APPROVE_OPTION) {
                     file = chooser.getSelectedFile();
                     path = file.getPath();
                 } else {
@@ -370,8 +410,65 @@ public class AnalyzeFrame extends JFrame {
             JOptionPane.showMessageDialog(this, "文件不存在!", getTitle(), JOptionPane.ERROR_MESSAGE);
             return;
         }
-        File fl = file;
-        ProgressDialog d = new ProgressDialog(this, true, (int) file.length());
+        if (USE_NEW_LOADER) {
+            loadJsonNew(file);
+        } else {
+            File fl = file;
+            ProgressDialog d = new ProgressDialog(this, true, (int) file.length());
+            new Thread(d::show).start();
+            new Thread(() -> {
+                try {
+                    FileInputStream fis = new FileInputStream(fl);
+                    InputStreamWithProgress in = new InputStreamWithProgress(fis);
+                    d.stream = in;
+                    InputStreamReader ir = new InputStreamReader(in, StandardCharsets.UTF_8);
+                    GsonData20 data = new Gson().fromJson(ir, GsonData20.class);
+                    ir.close();
+                    in.close();
+
+                    if (data.version != null && data.version.startsWith("1.")) {
+                        data.data = null;
+                        System.gc();
+                        new LoadWindow(this, fl);
+                        return;
+                    } else if (data.version == null || MAX_JSON_VERSION.compareTo(data.version) < 0) {
+                        JOptionPane.showMessageDialog(this, "不支持打开" + data.version + "版本的JSON", getTitle(), JOptionPane.ERROR_MESSAGE);
+                        return;
+                    }
+                    /*
+                    analyzeItem.setEnabled(false);
+                    loadItem.setVisible(false);*/
+                    pauseItem.setVisible(false);
+                    cancelItem.setVisible(false);
+                    exportItem.setVisible(true);
+                    thread = new AnalyzeThread();
+                    finished = false;
+                    thread.separator = data.separator.charAt(0);
+                    thread.items = new ArrayList<>(data.data.size());
+                    thread.file = data.path;
+                    for (FileItemGson item : data.data) {
+                        FileItem out = new FileItem();
+                        copyTo(item, out);
+                        clear(item);
+                        thread.items.add(out);
+                    }
+                    data.data = null;
+                    thread.finished = true;
+                    if (!thread.items.isEmpty()) {
+                        showDir = thread.items.get(0);
+                        SwingUtilities.invokeLater(this::update);
+                    }
+                } catch (Throwable e) {
+                    e.printStackTrace();
+                    JOptionPane.showMessageDialog(this, "JSON错误: " + e, getTitle(), JOptionPane.ERROR_MESSAGE);
+                }
+                d.dispose();
+            }).start();
+        }
+    }
+
+    void loadJsonNew(File fl) {
+        ProgressDialog d = new ProgressDialog(this, true, (int) fl.length());
         new Thread(d::show).start();
         new Thread(() -> {
             try {
@@ -379,17 +476,18 @@ public class AnalyzeFrame extends JFrame {
                 InputStreamWithProgress in = new InputStreamWithProgress(fis);
                 d.stream = in;
                 InputStreamReader ir = new InputStreamReader(in, StandardCharsets.UTF_8);
-                GsonData20 data = new Gson().fromJson(ir, GsonData20.class);
+                ReadJson20 reader = new ReadJson20();
+                int result = reader.read(ir);
                 ir.close();
                 in.close();
 
-                if (data.version != null && data.version.startsWith("1.")) {
-                    data.data = null;
-                    System.gc();
+                if (result == ReadJson20.READ_VERSION_1) {
+                    d.dispose();
                     new LoadWindow(this, fl);
                     return;
-                } else if (data.version == null || MAX_JSON_VERSION.compareTo(data.version) < 0) {
-                    JOptionPane.showMessageDialog(this, "不支持打开" + data.version + "版本的JSON", getTitle(), JOptionPane.ERROR_MESSAGE);
+                } else if (result == ReadJson20.READ_UNSUPPORTED_VERSION) {
+                    d.dispose();
+                    JOptionPane.showMessageDialog(this, "不支持打开" + reader.version + "版本的JSON", getTitle(), JOptionPane.ERROR_MESSAGE);
                     return;
                 }
                 /*
@@ -400,16 +498,9 @@ public class AnalyzeFrame extends JFrame {
                 exportItem.setVisible(true);
                 thread = new AnalyzeThread();
                 finished = false;
-                thread.separator = data.separator.charAt(0);
-                thread.items = new ArrayList<>(data.data.size());
-                thread.file = data.path;
-                for (FileItemGson item : data.data) {
-                    FileItem out = new FileItem();
-                    copyTo(item, out);
-                    clear(item);
-                    thread.items.add(out);
-                }
-                data.data = null;
+                thread.separator = reader.separator.charAt(0);
+                thread.items = reader.items;
+                thread.file = reader.path;
                 thread.finished = true;
                 if (!thread.items.isEmpty()) {
                     showDir = thread.items.get(0);

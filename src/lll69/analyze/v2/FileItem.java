@@ -1,5 +1,8 @@
 package lll69.analyze.v2;
 
+import androidx.annotation.Keep;
+
+@Keep
 public class FileItem {
     public static final int FILE = 0, DIR = 1, LINK = 2, FILE_LINK = 2, DIR_LINK = 3;
     public static final int TYPE_MASK = 3;
@@ -17,7 +20,7 @@ public class FileItem {
 
     public int flags;
 
-    public char[] name;
+    public Object name;
 
     public long size;
     public short depth;

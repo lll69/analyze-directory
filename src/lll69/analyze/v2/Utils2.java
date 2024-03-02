@@ -9,6 +9,7 @@ public class Utils2 {
     public static final long MB = KB * KB;
     public static final long GB = MB * KB;
     public static final long TB = GB * KB;
+    public static boolean changeTheme = true;
 
     public static String getPath(AnalyzeThread thread, FileItem item, boolean endSep) {
         ArrayList<FileItem> itemPath = new ArrayList<>();
@@ -23,7 +24,11 @@ public class Utils2 {
             if (!endSep && (!first || !thread.file.endsWith(String.valueOf(thread.separator))))
                 builder.append(thread.separator);
             first = false;
-            builder.append(itemPath.get(i).name);
+            Object name = itemPath.get(i).name;
+            if (name instanceof char[])
+                builder.append((char[]) name);
+            else
+                builder.append(name);
             if (endSep)
                 builder.append(thread.separator);
         }

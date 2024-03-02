@@ -1,6 +1,7 @@
 apply plugin: 'com.android.application'
 
 android {
+    ndkVersion "21.1.6352462"
     compileSdkVersion 28
 
     defaultConfig {
@@ -8,18 +9,32 @@ android {
         minSdkVersion 23
         targetSdkVersion 26
         versionCode 3
-        versionName "1.2.3"
+        versionName "2.0"
     }
 
     buildTypes {
         release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            ndk {
+                abiFilters 'x86', 'armeabi-v7a', 'arm64-v8a'
+            }
+        }
+        debug {
             minifyEnabled false
+            shrinkResources false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
+    }
+    externalNativeBuild {
+        ndkBuild {
+            path "src/main/jni/Android.mk"
+        }
     }
     lintOptions {
         checkReleaseBuilds false
@@ -34,6 +49,6 @@ dependencies {
     implementation 'androidx.constraintlayout:constraintlayout:2.0.4'
     implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
     implementation 'androidx.percentlayout:percentlayout:1.0.0'
-    implementation 'com.google.code.gson:gson:2.9.1'
+    //implementation 'com.google.code.gson:gson:2.9.1'
     testImplementation 'junit:junit:4.+'
 }

@@ -8,12 +8,16 @@ import java.util.ArrayList;
 
 import javax.swing.*;
 
+import lll69.analyze.v2.AnalyzeFrame;
+import lll69.analyze.v2.Utils2;
+
 public class SettingsWindow extends JDialog {
     LookAndFeel prev;
     final Box box;
     final JPanel themePanel;
     final JPanel analyze;
     final JCheckBox changeTheme;
+    final JCheckBox useNewLoader, useNewWriter;
     final ArrayList<ThemeActionListener> listeners = new ArrayList<>();
     final ArrayList<JButton> buttons = new ArrayList<>();
 
@@ -26,11 +30,18 @@ public class SettingsWindow extends JDialog {
         box.add(themePanel = new JPanel(new FlowLayout()));
         themePanel.setBorder(BorderFactory.createTitledBorder("主题"));
         addThemeButtons();
-        themePanel.add(changeTheme = new JCheckBox("选择文件时改变主题"));
-        changeTheme.setSelected(Utils.changeTheme);
-        changeTheme.addActionListener(e -> Utils.changeTheme = changeTheme.isSelected());
+        themePanel.add(changeTheme = new JCheckBox("选择文件时改变主题", Utils.changeTheme));
+        changeTheme.addActionListener(e -> {
+            Utils.changeTheme = changeTheme.isSelected();
+            Utils2.changeTheme = changeTheme.isSelected();
+        });
         box.add(analyze = new JPanel(new FlowLayout()));
         analyze.setBorder(BorderFactory.createTitledBorder("分析设置"));
+        analyze.add(useNewLoader = new JCheckBox("(v2) 使用新JSON加载器", AnalyzeFrame.USE_NEW_LOADER));
+        useNewLoader.addActionListener(e -> AnalyzeFrame.USE_NEW_LOADER = useNewLoader.isSelected());
+        analyze.add(useNewWriter = new JCheckBox("(v2) 使用新JSON保存器", AnalyzeFrame.USE_NEW_WRITER));
+        useNewWriter.addActionListener(e -> AnalyzeFrame.USE_NEW_WRITER = useNewWriter.isSelected());
+
     }
 
     void addThemeButtons() {

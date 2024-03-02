@@ -11,11 +11,30 @@ public class StringCache {
         lowCache.clear();
     }
 
+    public static String get(Object obj) {
+        return obj instanceof char[] ? get((char[]) obj) : String.valueOf(obj);
+    }
+
     public static String get(char[] ch) {
         String result = cache.get(ch);
         if (result == null)
             result = put(ch);
         return result;
+    }
+
+    public static String getOrNew(Object obj) {
+        return obj instanceof char[] ? getOrNew((char[]) obj) : String.valueOf(obj);
+    }
+
+    public static String getOrNew(char[] ch) {
+        String result = cache.get(ch);
+        if (result == null)
+            result = String.valueOf(ch);
+        return result;
+    }
+
+    public static String getLow(Object obj) {
+        return obj instanceof char[] ? getLow((char[]) obj) : getLow(StringUtils.toCharArray(String.valueOf(obj)));
     }
 
     public static String getLow(char[] ch) {
@@ -28,6 +47,12 @@ public class StringCache {
     public static String put(char[] ch) {
         String result = String.valueOf(ch);
         cache.put(ch, result);
+        return result;
+    }
+
+    public static char[] put(String str) {
+        char[] result = StringUtils.toCharArray(str);
+        cache.put(result, str);
         return result;
     }
 

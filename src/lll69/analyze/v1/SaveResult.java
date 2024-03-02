@@ -13,7 +13,7 @@ public class SaveResult extends Thread {
     public final Gson gson;
     JsonWriter writer;
     long written = 0;
-    boolean end;
+    public boolean end;
 
     public SaveResult(DirItem root, File file) {
         this.root = root;

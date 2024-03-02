@@ -21,14 +21,17 @@ public class OpenFileThread extends Thread {
     public void run() {
         try {
             String path = Utils2.getPath(thread, item, false);
-            if ((item.flags & FileItem.TYPE_MASK) == FileItem.DIR) {
-                Desktop.getDesktop().open(new File(path));
-            } else if ('\\' == split && new File(EXPLORER).exists()) {
-                Runtime.getRuntime().exec(new String[]{EXPLORER, "/select,", '"' + path + '"'});
-            } else if ('/' == split && new File(NAUTILUS).exists()) {
-                Runtime.getRuntime().exec(new String[]{NAUTILUS, "--select", path});
-            } else if (File.separatorChar == split) {
-                Desktop.getDesktop().open(new File(path).getParentFile());
+            File file = new File(path);
+            if (file.exists()) {
+                if (file.isDirectory()) {
+                    Desktop.getDesktop().open(file);
+                } else if ('\\' == split && new File(EXPLORER).exists()) {
+                    Runtime.getRuntime().exec(new String[]{EXPLORER, "/select,", '"' + path + '"'});
+                } else if ('/' == split && new File(NAUTILUS).exists()) {
+                    Runtime.getRuntime().exec(new String[]{NAUTILUS, "--select", path});
+                } else if (File.separatorChar == split) {
+                    Desktop.getDesktop().open(file.getParentFile());
+                }
             }
         } catch (Throwable t) {
             t.printStackTrace();

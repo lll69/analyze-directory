@@ -4,7 +4,6 @@ import com.google.gson.annotations.SerializedName;
 
 import androidx.annotation.Keep;
 
-@Keep
 public class FileItemGson {
     @SerializedName("f")
     public int flags;

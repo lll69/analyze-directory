@@ -7,7 +7,6 @@ import java.util.ArrayList;
 
 import androidx.annotation.Keep;
 
-@Keep
 public class GsonData20 {
     @SerializedName("version")
     public String version;
@@ -20,11 +19,11 @@ public class GsonData20 {
     @SerializedName("data")
     public ArrayList<FileItemGson> data;
 
-    @Keep
     public GsonData20() {
     }
 
     public GsonData20(String programVersion) {
+        this();
         version = "2.0";
         this.programVersion = programVersion;
         separator = File.separator;

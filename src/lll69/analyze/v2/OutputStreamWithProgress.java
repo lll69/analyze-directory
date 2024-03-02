@@ -5,7 +5,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 
 public class OutputStreamWithProgress extends FilterOutputStream implements StreamWithProgress {
-    public long progress;
+    private long progress;
 
     public OutputStreamWithProgress(OutputStream out) {
         super(out);
