@@ -30,7 +30,7 @@ public class SettingsWindow extends JDialog {
         box.add(themePanel = new JPanel(new FlowLayout()));
         themePanel.setBorder(BorderFactory.createTitledBorder("主题"));
         addThemeButtons();
-        themePanel.add(changeTheme = new JCheckBox("选择文件时改变主题", Utils.changeTheme));
+        themePanel.add(changeTheme = new JCheckBox("选择文件时改变主题为Metal", Utils.changeTheme));
         changeTheme.addActionListener(e -> {
             Utils.changeTheme = changeTheme.isSelected();
             Utils2.changeTheme = changeTheme.isSelected();
@@ -39,44 +39,32 @@ public class SettingsWindow extends JDialog {
         analyze.setBorder(BorderFactory.createTitledBorder("分析设置"));
         analyze.add(useNewLoader = new JCheckBox("(v2) 使用新JSON加载器", AnalyzeFrame.USE_NEW_LOADER));
         useNewLoader.addActionListener(e -> AnalyzeFrame.USE_NEW_LOADER = useNewLoader.isSelected());
+        useNewLoader.setVisible(false);
         analyze.add(useNewWriter = new JCheckBox("(v2) 使用新JSON保存器", AnalyzeFrame.USE_NEW_WRITER));
         useNewWriter.addActionListener(e -> AnalyzeFrame.USE_NEW_WRITER = useNewWriter.isSelected());
-
+        useNewWriter.setVisible(false);
     }
 
     void addThemeButtons() {
         JButton b = new JButton("系统");
-        b.addActionListener(new ThemeActionListener(b, UIManager.getSystemLookAndFeelClassName()));
-        b.setEnabled(true);
+        b.addActionListener(new ThemeActionListener(b, UIManager.getSystemLookAndFeelClassName(), true));
         buttons.add(b);
         themePanel.add(b);
-        b = new JButton("GTK");
-        b.addActionListener(new ThemeActionListener(b, "com.sun.java.swing.plaf.gtk.GTKLookAndFeel"));
-        buttons.add(b);
-        themePanel.add(b);
-        b = new JButton("Metal");
-        b.addActionListener(new ThemeActionListener(b, "javax.swing.plaf.metal.MetalLookAndFeel"));
-        buttons.add(b);
-        themePanel.add(b);
-        b = new JButton("Motif");
-        b.addActionListener(new ThemeActionListener(b, "com.sun.java.swing.plaf.motif.MotifLookAndFeel"));
-        buttons.add(b);
-        themePanel.add(b);
-        b = new JButton("Nimbus");
-        b.addActionListener(new ThemeActionListener(b, "javax.swing.plaf.nimbus.NimbusLookAndFeel"));
-        buttons.add(b);
-        themePanel.add(b);
-        b = new JButton("Synth");
-        b.addActionListener(new ThemeActionListener(b, "javax.swing.plaf.synth.SynthLookAndFeel"));
+
+        UIManager.LookAndFeelInfo[] infoArray = UIManager.getInstalledLookAndFeels();
+        for (UIManager.LookAndFeelInfo info : infoArray) {
+            String className = info.getClassName();
+            if (className == null) continue;
+            String name = info.getName();
+            if (name == null) name = className;
+            b = new JButton(name);
+            b.addActionListener(new ThemeActionListener(b, className, true));
+            buttons.add(b);
+            themePanel.add(b);
+        }
+        b = new JButton("无主题");
+        b.addActionListener(new ThemeActionListener(b, "javax.swing.plaf.synth.SynthLookAndFeel", false));
         b.setVisible(false);
-        buttons.add(b);
-        themePanel.add(b);
-        b = new JButton("Windows");
-        b.addActionListener(new ThemeActionListener(b, "com.sun.java.swing.plaf.windows.WindowsLookAndFeel"));
-        buttons.add(b);
-        themePanel.add(b);
-        b = new JButton("WindowsClassic");
-        b.addActionListener(new ThemeActionListener(b, "com.sun.java.swing.plaf.windows.WindowsClassicLookAndFeel"));
         buttons.add(b);
         themePanel.add(b);
     }
@@ -86,20 +74,22 @@ public class SettingsWindow extends JDialog {
         private final String text;
         private final JButton button;
 
-        public ThemeActionListener(JButton b, String theme) {
+        public ThemeActionListener(JButton b, String theme, boolean enable) {
             this.theme = theme;
             button = b;
             text = b.getText();
             listeners.add(this);
-            try {
-                Class<?> c = Class.forName(theme);
-                b.setToolTipText(c.getName());
-                Constructor<?> con = c.getDeclaredConstructor();
-                con.setAccessible(true);
-                LookAndFeel look = (LookAndFeel) con.newInstance();
-                if (!look.isSupportedLookAndFeel()) throw new UnsupportedOperationException();
-            } catch (Throwable e) {
-                b.setEnabled(false);
+            if (!enable) {
+                try {
+                    Class<?> c = Class.forName(theme);
+                    b.setToolTipText(c.getName());
+                    Constructor<?> con = c.getDeclaredConstructor();
+                    con.setAccessible(true);
+                    LookAndFeel look = (LookAndFeel) con.newInstance();
+                    if (!look.isSupportedLookAndFeel()) throw new UnsupportedOperationException();
+                } catch (Throwable e) {
+                    b.setEnabled(false);
+                }
             }
             update();
         }
@@ -112,6 +102,9 @@ public class SettingsWindow extends JDialog {
             try {
                 UIManager.setLookAndFeel(theme);
                 SwingUtilities.updateComponentTreeUI(SettingsWindow.this);
+                for (Frame window : Frame.getFrames()) {
+                    SwingUtilities.updateComponentTreeUI(window);
+                }
                 prev = UIManager.getLookAndFeel();
                 for (ThemeActionListener l : listeners) {
                     l.update();
@@ -129,7 +122,7 @@ public class SettingsWindow extends JDialog {
 
         void update() {
             //button.setSelected(theme.equals(prev.getClass().getName()));
-            button.setText(text + (theme.equals(prev.getClass().getName()) ? '✔' : ""));
+            button.setText(text + (theme.equals(prev.getClass().getName()) ? "✔" : ""));
         }
     }
 }

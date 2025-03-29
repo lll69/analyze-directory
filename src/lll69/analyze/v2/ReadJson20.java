@@ -61,6 +61,11 @@ public class ReadJson20 {
                     if ("data".equals(name))
                         readData(reader);
                     break;
+                case BEGIN_OBJECT:
+                    if ("desc".equals(name)) {
+                        reader.skipValue();
+                    }
+                    break;
                 case END_OBJECT:
                     reader.endObject();
                     break loop;
@@ -108,7 +113,7 @@ public class ReadJson20 {
                     reader.nextNull();
                 case STRING:
                     if (item != null && "n".equals(name))
-                        item.name = StringUtils.toCharArray(reader.nextString());
+                        item.name = reader.nextString();
                     break;
                 case END_OBJECT:
                     if (index >= startIndex)
@@ -120,8 +125,6 @@ public class ReadJson20 {
                 case END_ARRAY:
                     reader.endArray();
                     return;
-                default:
-                    System.err.println("Unknown token: " + token);
             }
         }
     }

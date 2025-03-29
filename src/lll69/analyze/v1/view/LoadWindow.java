@@ -82,7 +82,9 @@ public class LoadWindow extends JDialog implements WindowListener {
         });
 
         s.setUncaughtExceptionHandler((t1, e) -> {
-            if (e instanceof JsonParseException || e instanceof NullPointerException)
+            if (e instanceof LoadResult.UnsupportedVersionException)
+                JOptionPane.showMessageDialog(this, "错误：不支持打开" + e.getMessage() + "版本的JSON", "错误", JOptionPane.ERROR_MESSAGE);
+            else if (e instanceof JsonParseException || e instanceof NullPointerException)
                 JOptionPane.showMessageDialog(this, "错误：请选择正确的JSON！\n" + e, "错误", JOptionPane.ERROR_MESSAGE);
             else
                 JOptionPane.showMessageDialog(this, "错误：" + e, "错误", JOptionPane.ERROR_MESSAGE);

@@ -1,9 +1,11 @@
 package lll69.analyze.v2;
 
 import java.lang.reflect.Field;
+import java.util.HashMap;
 
 public class StringUtils {
     private static final Field valueField;
+    static final HashMap<String, char[]> strMap = new HashMap<>();
 
     static {
         Field field;
@@ -25,6 +27,10 @@ public class StringUtils {
             } catch (Throwable ignored) {
             }
         }
-        return str.toCharArray();
+        char[] result = strMap.get(str);
+        if (result != null) return result;
+        result = str.toCharArray();
+        strMap.put(str, result);
+        return result;
     }
 }

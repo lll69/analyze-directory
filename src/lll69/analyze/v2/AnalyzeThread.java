@@ -52,13 +52,15 @@ public class AnalyzeThread extends Thread {
     volatile File currentFile;
     ArrayList<FileItem> items;
     ArrayDeque<Struct> files;
+    ArrayDeque<Struct> usedFiles;
+    int windowCount = 1;
 
     private static class Struct {
-        final File f;
-        final FileItem fi;
-        final int index;
+        File f;
+        FileItem fi;
+        int index;
 
-        private Struct(File file, FileItem item, int index) {
+        Struct(File file, FileItem item, int index) {
             this.f = file;
             this.fi = item;
             this.index = index;
@@ -66,7 +68,7 @@ public class AnalyzeThread extends Thread {
     }
 
     private static void fillItem(FileItem item, File file) {
-        item.name = StringUtils.toCharArray(file.getName());
+        item.name = file.getName();
         boolean filled = false;
         if (useAttr) {
             try {
@@ -132,21 +134,33 @@ public class AnalyzeThread extends Thread {
         StringCache.clear();
     }
 
+    private Struct newStruct(File file, FileItem item, int index){
+        if(usedFiles.isEmpty()){
+            return new Struct(file, item, index);
+        }
+        Struct result = usedFiles.pollFirst();
+        result.f = file;
+        result.fi = item;
+        result.index = index;
+        return result;
+    }
+
     @Override
     public void run() {
         items = new ArrayList<>();
         files = new ArrayDeque<>();
+        usedFiles = new ArrayDeque<>();
         File f = new File(this.file);
         if (f.isDirectory()) {
             FileItem item = new FileItem();
             item.parent = -1;
             fillItem(item, f);
-            files.add(new Struct(f, item, 0));
+            files.add(newStruct(f, item, 0));
             items.add(item);
         }
         loop:
         while (!files.isEmpty()) {
-            Struct file = files.poll();
+            Struct file = files.pollFirst();
             currentFile = file.f;
             if (file.fi.depth != currentDepth) {
                 currentDepth = file.fi.depth;
@@ -163,7 +177,7 @@ public class AnalyzeThread extends Thread {
                         fillItem(item, child);
                         item.parent = file.index;
                         item.depth = (short) (file.fi.depth + 1);
-                        files.add(new Struct(child, item, items.size()));
+                        files.add(newStruct(child, item, items.size()));
                         items.add(item);
                     }
                 }
@@ -173,6 +187,9 @@ public class AnalyzeThread extends Thread {
                     (item = items.get(item.parent)).size += file.fi.size;
                 }
             }
+            file.fi = null;
+            file.f = null;
+            usedFiles.addLast(file);
             if (paused) {
                 while (paused) {
                     if (cancelling) break loop;
@@ -184,6 +201,8 @@ public class AnalyzeThread extends Thread {
                 }
             }
         }
+        files.clear();
+        usedFiles.clear();
         currentFile = null;
         finished = true;
     }

@@ -9,6 +9,7 @@ import java.io.Writer;
 import java.util.ArrayList;
 
 public class SaveJson20 {
+    public static final String PROGRAM = "AnalyzeDirectory";
     public static final String JSON_VERSION = "2.0";
     public String version;
     public String programVersion;
@@ -26,9 +27,11 @@ public class SaveJson20 {
         JsonWriter writer = new Gson().newJsonWriter(out);
         writer.beginObject();
         writer.name("version").value(version);
+        writer.name("program").value(PROGRAM);
         writer.name("gen").value(programVersion);
         writer.name("separator").value(separator);
         writer.name("path").value(path);
+        writeDesc(writer);
         writer.name("data").beginArray();
         for (FileItem item : items) {
             writer.beginObject();
@@ -44,5 +47,29 @@ public class SaveJson20 {
         writer.endObject();
         out.flush();
         writer.close();
+    }
+
+    private void writeDesc(JsonWriter writer) throws IOException {
+        writer.name("desc").beginObject();
+        writer.name("n").value("name");
+        writer.name("s").value("size");
+        writer.name("d").value("depth");
+        writer.name("p").value("parent");
+        writer.name("c").value("childCount");
+        writer.name("f").beginObject();
+        writer.name("DIR").value(FileItem.DIR);
+        writer.name("LINK").value(FileItem.LINK);
+        if ("/".equals(separator)) {
+            writer.name("IRUSR").value(FileItem.OWNER_READ);
+            writer.name("IWUSR").value(FileItem.OWNER_WRITE);
+            writer.name("IXUSR").value(FileItem.OWNER_EXECUTE);
+            writer.name("IRGRP").value(FileItem.GROUP_READ);
+            writer.name("IWGRP").value(FileItem.GROUP_WRITE);
+            writer.name("IXGRP").value(FileItem.GROUP_EXECUTE);
+            writer.name("IROTH").value(FileItem.OTHERS_READ);
+            writer.name("IWOTH").value(FileItem.OTHERS_WRITE);
+            writer.name("IXOTH").value(FileItem.OTHERS_EXECUTE);
+        }
+        writer.endObject().endObject();
     }
 }

@@ -28,7 +28,7 @@ public class AnalyzeThread extends Thread {
     public volatile int count;
     public volatile boolean pause = false;
     public volatile boolean paused = false;
-    public final PriorityQueue<FileItem> bigFiles = new PriorityQueue<>((o1, o2) -> Long.compare(o1.fileSize, o2.fileSize));
+    public final PriorityQueue<FileItem> bigFiles = new PriorityQueue<>(11, (o1, o2) -> Long.compare(o1.fileSize, o2.fileSize));
 
     public AnalyzeThread() {
         super("AnalyzeThread");

@@ -17,24 +17,21 @@ public class ProgressDialog extends JDialog implements ActionListener {
         super(owner, "请稍候");
         this.in = in;
         setSize(200, 80);
-        setLocationRelativeTo(null);
+        setLocationRelativeTo(owner);
         bar = new JProgressBar(0, max);
         setLayout(new BorderLayout());
         add(bar, BorderLayout.CENTER);
         if (in) {
             timer = new Timer(16, this);
-            timer.setRepeats(true);
-            timer.start();
         } else {
             SwingUtilities.invokeLater(() -> {
                 bar.setIndeterminate(true);
-                bar.setStringPainted(true);
                 SwingUtilities.updateComponentTreeUI(bar);
             });
             timer = new Timer(100, this);
-            timer.setRepeats(true);
-            timer.start();
         }
+        timer.setRepeats(true);
+        timer.start();
     }
 
     @Override
@@ -44,16 +41,11 @@ public class ProgressDialog extends JDialog implements ActionListener {
                 if (in) {
                     bar.setValue((int) stream.getProgress());
                 } else {
-                    bar.setString(Utils2.formatSize(stream.getProgress(), 3, false));
+                    bar.setString(Utils2.formatSize(stream.getProgress(), false));
                 }
         } else if (timer != null) {
             timer.stop();
         }
-    }
-
-    @Override
-    public void show() {
-        super.show();
     }
 
     @Override

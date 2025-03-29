@@ -17,6 +17,9 @@ public class FileItem {
     public static final int OTHERS_READ = 1 << (2 + PERMISSION_SHIFT);
     public static final int OTHERS_WRITE = 1 << (1 + PERMISSION_SHIFT);
     public static final int OTHERS_EXECUTE = 1 << PERMISSION_SHIFT;
+    public static final int PERMISSION_MASK = OWNER_READ | OWNER_WRITE | OWNER_EXECUTE |
+            GROUP_READ | GROUP_WRITE | GROUP_EXECUTE |
+            OTHERS_READ | OTHERS_WRITE | OTHERS_EXECUTE;
 
     public int flags;
 

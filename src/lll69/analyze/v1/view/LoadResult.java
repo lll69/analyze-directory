@@ -9,6 +9,8 @@ import java.util.LinkedList;
 import java.util.Objects;
 import java.util.Queue;
 
+import lll69.analyze.v1.SaveResult;
+
 public class LoadResult extends Thread {
     public final File file;
     public final Gson gson;
@@ -65,6 +67,9 @@ public class LoadResult extends Thread {
             InputStreamReader or = new InputStreamReader(in, StandardCharsets.UTF_8);
             BufferedReader br = new BufferedReader(or);
             info = gson.fromJson(br, Info.class);
+            if (SaveResult.JSON_VERSION.compareTo(Objects.requireNonNull(info.version, "version")) < 0) {
+                throw new UnsupportedVersionException(info.version);
+            }
             Objects.requireNonNull(info.dirItem.fileItems);
             addInfo(info.dirItem);
         } catch (Throwable e) {
@@ -107,6 +112,12 @@ public class LoadResult extends Thread {
             int result = super.read(b, off, len);
             if (result != -1) read += result;
             return result;
+        }
+    }
+
+    public static class UnsupportedVersionException extends RuntimeException {
+        public UnsupportedVersionException(String message) {
+            super(message);
         }
     }
 

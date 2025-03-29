@@ -29,7 +29,7 @@ public class FileItemGson {
 
     public static void copyTo(FileItemGson item, FileItem to) {
         to.flags = item.flags;
-        to.name = StringUtils.toCharArray(item.name);
+        to.name = item.name;
         to.size = item.size;
         to.depth = item.depth;
         to.parent = item.parent;
