@@ -15,6 +15,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Objects;
 import java.util.Scanner;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static lll69.analyze.v2.FileItemGson.copyFrom;
 
@@ -46,12 +47,12 @@ public class AnalyzeThread extends Thread {
     String file;
     char separator = File.separatorChar;
     volatile short currentDepth;
-    volatile int cdCount, cdCurrent;
+    volatile int cdCount;
+    final AtomicInteger cdCurrent = new AtomicInteger();
     volatile boolean finished, cancelled;
     volatile boolean paused, cancelling;
     volatile File currentFile;
     ArrayList<FileItem> items;
-    ArrayDeque<Struct> files;
     ArrayDeque<Struct> usedFiles;
     int windowCount = 1;
 
@@ -68,7 +69,7 @@ public class AnalyzeThread extends Thread {
     }
 
     private static void fillItem(FileItem item, File file) {
-        item.name = file.getName();
+        item.name = StringCache.intern(file.getName());
         boolean filled = false;
         if (useAttr) {
             try {
@@ -113,8 +114,7 @@ public class AnalyzeThread extends Thread {
                     item.size = attr.size();
                 }
                 filled = true;
-            } catch (Exception e) {
-                e.printStackTrace();
+            } catch (Exception ignored) {
             }
         }
         if (!filled) {
@@ -131,7 +131,6 @@ public class AnalyzeThread extends Thread {
 
     public AnalyzeThread() {
         super("AnalyzeThread");
-        StringCache.clear();
     }
 
     private Struct newStruct(File file, FileItem item, int index){
@@ -147,8 +146,9 @@ public class AnalyzeThread extends Thread {
 
     @Override
     public void run() {
-        items = new ArrayList<>();
-        files = new ArrayDeque<>();
+        this.items = new ArrayList<>();
+        ArrayList<FileItem> items = this.items;
+        ArrayDeque<Struct> files = new ArrayDeque<>();
         usedFiles = new ArrayDeque<>();
         File f = new File(this.file);
         if (f.isDirectory()) {
@@ -164,28 +164,42 @@ public class AnalyzeThread extends Thread {
             currentFile = file.f;
             if (file.fi.depth != currentDepth) {
                 currentDepth = file.fi.depth;
-                cdCurrent = 0;
+                cdCurrent.set(0);
                 cdCount = files.size();
             }
-            cdCurrent++;
-            if ((file.fi.flags & FileItem.TYPE_MASK) == FileItem.DIR) {
-                File[] children = file.f.listFiles();
-                if (children != null) {
-                    file.fi.childCount = children.length;
-                    for (File child : children) {
-                        FileItem item = new FileItem();
-                        fillItem(item, child);
-                        item.parent = file.index;
-                        item.depth = (short) (file.fi.depth + 1);
-                        files.add(newStruct(child, item, items.size()));
-                        items.add(item);
+            cdCurrent.getAndIncrement();
+            switch (file.fi.flags & FileItem.TYPE_MASK) {
+                case FileItem.DIR:
+                    File[] children = file.f.listFiles();
+                    if (children != null) {
+                        file.fi.childCount = children.length;
+                        for (File child : children) {
+                            FileItem item = new FileItem();
+                            fillItem(item, child);
+                            item.parent = file.index;
+                            item.depth = (short) (file.fi.depth + 1);
+                            items.add(item);
+                            switch (item.flags & FileItem.TYPE_MASK) {
+                                case FileItem.FILE:
+                                    long itemSize = item.size;
+                                    while (item.parent != -1) {
+                                        (item = items.get(item.parent)).size += itemSize;
+                                    }
+                                    break;
+                                case FileItem.DIR:
+                                    files.add(newStruct(child, item, items.size() - 1));
+                                    break;
+                            }
+                        }
                     }
-                }
-            } else if ((file.fi.flags & FileItem.TYPE_MASK) == FileItem.FILE) {
-                FileItem item = file.fi;
-                while (item.parent != -1) {
-                    (item = items.get(item.parent)).size += file.fi.size;
-                }
+                    break;
+                case FileItem.FILE:
+                    System.err.println("FileItem is a file!");
+                    FileItem item = file.fi;
+                    while (item.parent != -1) {
+                        (item = items.get(item.parent)).size += file.fi.size;
+                    }
+                    break;
             }
             file.fi = null;
             file.f = null;
@@ -203,6 +217,7 @@ public class AnalyzeThread extends Thread {
         }
         files.clear();
         usedFiles.clear();
+        usedFiles = null;
         currentFile = null;
         finished = true;
     }
@@ -242,7 +257,7 @@ public class AnalyzeThread extends Thread {
                 e.printStackTrace();
                 System.exit(1);
             }
-            String desc = String.format("\r当前第%d层，%d/%d个文件 %s", thread.currentDepth, thread.cdCurrent,
+            String desc = String.format("\r当前第%d层，%d/%d个文件 %s", thread.currentDepth, thread.cdCurrent.get(),
                     thread.cdCount, thread.currentFile == null ? "" : thread.currentFile.toString());
             System.out.print(desc);
         }

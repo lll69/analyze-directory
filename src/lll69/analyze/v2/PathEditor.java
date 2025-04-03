@@ -98,6 +98,8 @@ public class PathEditor extends JPanel implements ActionListener {
     void generateCopyPathMenu(JButton component) {
         JPopupMenu pm = new JPopupMenu();
         component.setComponentPopupMenu(pm);
+        final JMenuItem openNewItem = pm.add("在新窗口中打开");
+        openNewItem.setActionCommand("openNew");
         final JMenuItem pathItem = pm.add("复制完整路径");
         pathItem.setActionCommand("path");
         final JMenuItem pathItemAlternative = pm.add(String.format("以\"%c\"分隔符复制完整路径", File.separatorChar));
@@ -110,10 +112,10 @@ public class PathEditor extends JPanel implements ActionListener {
         nameItem.setActionCommand("name");
         final JMenuItem permItem = pm.add("复制文件权限");
         permItem.setActionCommand("permission");
-        final JMenuItem openNewItem = pm.add("在新窗口中打开");
-        openNewItem.setActionCommand("openNew");
         final JMenuItem exploreItem = pm.add("在文件管理器中显示");
         exploreItem.setActionCommand("explore");
+        final JMenuItem propertiesItem = pm.add("属性");
+        propertiesItem.setActionCommand("properties");
         PopupMenuListener menuListener = new PopupMenuListener() {
             @Override
             public void popupMenuWillBecomeVisible(PopupMenuEvent e) {
@@ -186,6 +188,11 @@ public class PathEditor extends JPanel implements ActionListener {
                     case "explore":
                         new OpenFileThread(PathEditor.this, item, thread).setShowAsFile(false).start();
                         break;
+                    case "properties":
+                        PropertyDialog dialog = new PropertyDialog(frame, item);
+                        dialog.setLocationRelativeTo(frame);
+                        dialog.setVisible(true);
+                        break;
                 }
             }
         };
@@ -198,6 +205,7 @@ public class PathEditor extends JPanel implements ActionListener {
         permItem.addActionListener(listener);
         openNewItem.addActionListener(listener);
         exploreItem.addActionListener(listener);
+        propertiesItem.addActionListener(listener);
     }
 
     public interface OnItemClickListener {

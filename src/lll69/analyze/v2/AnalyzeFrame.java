@@ -24,6 +24,7 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.plaf.metal.MetalLookAndFeel;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.TableColumn;
+import javax.swing.table.TableColumnModel;
 import javax.swing.table.TableRowSorter;
 
 import lll69.analyze.tools.FileEquality;
@@ -43,8 +44,9 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
     private static final char[] CURRENT_DIR_CH = CURRENT_DIR.toCharArray();
     public static final String UP_DIR = "..";
     private static final char[] UP_DIR_CH = UP_DIR.toCharArray();
-    public static int BIG_FILES_COUNT = 2048;
-    public static int DEEP_FILES_COUNT = 2048;
+    public static int DEFAULT_COLUMN_WIDTH = 100;
+    public static int BIG_FILES_COUNT = 8192;
+    public static int DEEP_FILES_COUNT = 8192;
     public static boolean USE_NEW_LOADER = true;
     public static boolean USE_NEW_WRITER = true;
 
@@ -53,12 +55,11 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
     public static final Comparator<FileItem> COMPARATOR = ((o1, o2) -> Long.compare(o1.size, o2.size));
     public static final Comparator<FileItem> COMPARATOR_REVERSE = ((o1, o2) -> Long.compare(o2.size, o1.size));
 
-    private final ThreadPoolExecutor bigFilesExecutor = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MICROSECONDS, new SynchronousQueue<>(), new ThreadPoolExecutor.DiscardPolicy());
     private final ThreadPoolExecutor searchFilesExecutor = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MICROSECONDS, new SynchronousQueue<>(), new ThreadPoolExecutor.DiscardPolicy());
-    private final Runnable bigFilesRunnable = this::updateBigFiles;
     private final Runnable searchFilesRunnable = this::updateSearchFiles;
     private int bigFilesProgress = -1, bigFilesTotal, searchFilesProgress = -1, searchFilesTotal;
     static final ArrayList<AWTEventListener> awtListeners = new ArrayList<>();
+    final ArrayList<PropertyDialog> propertyDialogs = new ArrayList<>();
 
     final JMenuBar menuBar;
     final JMenu viewMenu;
@@ -246,6 +247,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
             filesTable.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
             filesTable.setRowSorter(tableSorter);
             filesTable.setShowGrid(false);
+            setColumnWidths(filesTable, DEFAULT_COLUMN_WIDTH);
             panel.add(new JScrollPane(filesTable));
             addMouseAndKeyListener(filesTable, this::onTableClick);
             filesTable.addKeyListener(new KeyAdapter() {
@@ -272,12 +274,13 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
             bigFilesSorter = new Sorter(bigFilesModel);
             bigFilesSorter.setSortKeys(Collections.singletonList(new RowSorter.SortKey(2, SortOrder.DESCENDING)));
             bigFilesTable = new JTable(bigFilesModel);
+            bigFilesTable.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+            setColumnWidths(bigFilesTable, DEFAULT_COLUMN_WIDTH);
             TableColumn column = bigFilesTable.getColumnModel().getColumn(0);
             column.setMinWidth(0);
             column.setWidth(0);
             column.setMaxWidth(0);
             column.setResizable(false);
-            bigFilesTable.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
             bigFilesTable.setRowSorter(bigFilesSorter);
             bigFilesTable.setShowGrid(false);
             mainTab.addTab("大文件", new JScrollPane(bigFilesTable));
@@ -292,6 +295,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
             deepFilesTable.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
             deepFilesTable.setRowSorter(deepFilesSorter);
             deepFilesTable.setShowGrid(false);
+            setColumnWidths(deepFilesTable, DEFAULT_COLUMN_WIDTH);
             mainTab.addTab("深文件", new JScrollPane(deepFilesTable));
             addMouseAndKeyListener(deepFilesTable, () -> onTableClick(deepFilesTable, deepFilesModel, deepFilesSorter));
             generateCopyPathMenu(deepFilesTable, deepFilesTable, deepFilesModel);
@@ -304,6 +308,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
             searchTable.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
             searchTable.setRowSorter(searchSorter);
             searchTable.setShowGrid(false);
+            setColumnWidths(searchTable, DEFAULT_COLUMN_WIDTH);
             panel.add(new JScrollPane(searchTable));
             mainTab.addTab("文件搜索", panel);
             panel.add(panel = new JPanel(new BorderLayout()), BorderLayout.NORTH);
@@ -349,10 +354,8 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                     }
                     if (selectedIndex == 2) {
                         mainTab.setTitleAt(2, DEEP_FILES_COUNT + "个深文件");
-                        pathEditor.setVisible(false);
                     } else {
                         mainTab.setTitleAt(2, "深文件");
-                        pathEditor.setVisible(true);
                     }
                     update();
                 }
@@ -384,13 +387,17 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                             File file = files.get(0);
                             if (file.exists()) {
                                 if (file.isDirectory()) {
-                                    if (JOptionPane.showConfirmDialog(AnalyzeFrame.this, "是否分析文件夹: " + file,
-                                            TITLE, JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION)
-                                        analyze(file);
+                                    SwingUtilities.invokeLater(() -> {
+                                        if (JOptionPane.showConfirmDialog(AnalyzeFrame.this, "是否分析文件夹: " + file,
+                                                TITLE, JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION)
+                                            analyze(file);
+                                    });
                                 } else if (file.getPath().toLowerCase().endsWith(".json")) {
-                                    if (JOptionPane.showConfirmDialog(AnalyzeFrame.this, "是否加载JSON: " + file,
-                                            TITLE, JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION)
-                                        loadJson(file.getPath());
+                                    SwingUtilities.invokeLater(() -> {
+                                        if (JOptionPane.showConfirmDialog(AnalyzeFrame.this, "是否加载JSON: " + file,
+                                                TITLE, JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION)
+                                            loadJson(file.getPath());
+                                    });
                                 }
                             }
                         }
@@ -403,7 +410,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
             }
         });
 
-        progressTimer = new Timer(250, this::updateProgress);
+        progressTimer = new Timer(500, this::updateProgress);
         progressTimer.start();
 
         addWindowListener(new WindowAdapter() {
@@ -421,6 +428,24 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
         checkGson();
     }
 
+    private static void setColumnWidths(JTable target, int width) {
+        TableColumnModel targetModel = target.getColumnModel();
+        int count = targetModel.getColumnCount();
+        for (int i = 0; i < count; i++) {
+            targetModel.getColumn(i).setPreferredWidth(width);
+        }
+        targetModel.getColumn(1).setPreferredWidth(width * 5 / 2);
+    }
+
+    private static void copyColumnWidths(JTable target, JTable source) {
+        TableColumnModel targetModel = target.getColumnModel();
+        TableColumnModel sourceModel = source.getColumnModel();
+        int count = targetModel.getColumnCount();
+        for (int i = 0; i < count; i++) {
+            targetModel.getColumn(i).setPreferredWidth(sourceModel.getColumn(i).getWidth());
+        }
+    }
+
     AnalyzeFrame newWindow() {
         AnalyzeFrame window = new AnalyzeFrame();
         if (this.thread != null) {
@@ -434,11 +459,17 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
             window.updateProgress(null);
         }
         window.setVisible(true);
+        copyColumnWidths(window.filesTable, this.filesTable);
+        copyColumnWidths(window.bigFilesTable, this.bigFilesTable);
+        copyColumnWidths(window.deepFilesTable, this.deepFilesTable);
+        copyColumnWidths(window.searchTable, this.searchTable);
         return window;
     }
 
     void generateCopyPathMenu(JComponent component, JTable table, TableModel model) {
         JPopupMenu pm = new JPopupMenu();
+        final JMenuItem openNewItem = pm.add("在新窗口中打开");
+        openNewItem.setActionCommand("openNew");
         final JMenuItem pathItem = pm.add("复制完整路径");
         pathItem.setActionCommand("path");
         final JMenuItem pathItemAlternative = pm.add(String.format("以\"%c\"分隔符复制完整路径", File.separatorChar));
@@ -447,10 +478,10 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
         nameItem.setActionCommand("name");
         final JMenuItem permItem = pm.add("复制文件权限");
         permItem.setActionCommand("permission");
-        final JMenuItem openNewItem = pm.add("在新窗口中打开");
-        openNewItem.setActionCommand("openNew");
         final JMenuItem exploreItem = pm.add("在文件管理器中显示");
         exploreItem.setActionCommand("explore");
+        final JMenuItem propertiesItem = pm.add("属性");
+        propertiesItem.setActionCommand("properties");
         PopupMenuListener menuListener = new PopupMenuListener() {
             @Override
             public void popupMenuWillBecomeVisible(PopupMenuEvent e) {
@@ -546,6 +577,11 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                     case "explore":
                         new OpenFileThread(AnalyzeFrame.this, item, thread).setShowAsFile(true).start();
                         break;
+                    case "properties":
+                        PropertyDialog dialog = new PropertyDialog(AnalyzeFrame.this, item);
+                        dialog.setLocationRelativeTo(AnalyzeFrame.this);
+                        dialog.setVisible(true);
+                        break;
                 }
             }
         };
@@ -556,6 +592,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
         permItem.addActionListener(listener);
         openNewItem.addActionListener(listener);
         exploreItem.addActionListener(listener);
+        propertiesItem.addActionListener(listener);
         component.setComponentPopupMenu(pm);
     }
 
@@ -568,7 +605,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
             return;
         }
         File file = new File(path);
-        if (file.exists()) {
+        if (file.exists() && (File.separatorChar != '/' || !file.getAbsolutePath().startsWith("/dev/"))) {
             JOptionPane.showMessageDialog(this, "文件已存在!", TITLE, JOptionPane.ERROR_MESSAGE);
             return;
         }
@@ -862,6 +899,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
         finished = false;
         thread.file = file.getPath();
         thread.start();
+        showDir = null;
         pauseItem.setVisible(true);
         cancelItem.setVisible(true);
         newViewItem.setVisible(true);
@@ -896,7 +934,8 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                         count = 0;
                         long totalSize = 0;
                         boolean hasSize = false;
-                        FileItem[] array = list.toArray(EMPTY_FILE_ITEM);
+                        FileItem[] array;
+                        array = list.toArray(EMPTY_FILE_ITEM);
                         for (FileItem item : array) {
                             if (CURRENT_DIR_CH == item.name) {
                                 totalSize = item.size;
@@ -947,7 +986,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                     }
                 }
             } else {
-                progressLabel.setText(String.format("当前第%d层，%d/%d个文件 %s", thread.currentDepth, thread.cdCurrent,
+                progressLabel.setText(String.format("当前第%d层，%d/%d个文件 %s", thread.currentDepth, thread.cdCurrent.get(),
                         thread.cdCount, thread.currentFile == null ? "" : thread.currentFile.toString()));
             }
         }
@@ -959,7 +998,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
             updateProgressLabel();
             if (thread.cdCount > 0) {
                 progress.setMaximum(thread.cdCount);
-                progress.setValue(thread.cdCurrent);
+                progress.setValue(thread.cdCurrent.get());
             }
             if (showDir == null) {
                 if (thread.items != null && !thread.items.isEmpty()) {
@@ -974,20 +1013,31 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
 
     void update() {
         if (thread != null) {
+            FileItem[] items = null;
             switch (mainTab.getSelectedIndex()) {
                 case 0:
                     updateTable(null);
                     break;
                 case 1:
                     bigFilesTable.setEnabled(false);
-                    bigFilesExecutor.execute(bigFilesRunnable);
+                    items = thread.items.toArray(EMPTY_FILE_ITEM);
+                    updateBigFiles(items);
                     break;
                 case 2:
-                    updateDeepFiles();
+                    items = thread.items.toArray(EMPTY_FILE_ITEM);
+                    updateDeepFiles(items);
                     break;
                 case 3:
                     searchFilesExecutor.execute(searchFilesRunnable);
                     break;
+            }
+            if (items == null) {
+                items = thread.items.toArray(EMPTY_FILE_ITEM);
+            }
+            synchronized (propertyDialogs) {
+                for (PropertyDialog dialog : propertyDialogs) {
+                    dialog.initProperty(this, dialog.item, items);
+                }
             }
         }
     }
@@ -1040,11 +1090,11 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
         }
     }
 
-    void updateBigFiles() {
+    void updateBigFiles(FileItem[] items) {
         updateProgressLabel();
-        FileItem[] items = thread.items.toArray(EMPTY_FILE_ITEM);
         ArrayList<FileItem> sortedList;
-        if (showDir == null || showDir.parent < 0) {
+        int includeIndex = showDir == null ? -1 : Arrays.asList(items).indexOf(showDir);
+        if (showDir == null || showDir.parent < 0 || includeIndex < 0) {
             PriorityQueue<FileItem> queue = new PriorityQueue<>(BIG_FILES_COUNT + 1, COMPARATOR);
             for (FileItem item : items) {
                 if ((item.flags & FileItem.TYPE_MASK) == FileItem.FILE) {
@@ -1058,43 +1108,31 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                 sortedList.add(queue.poll());
             }
         } else {
-            List<FileItem> itemList = Arrays.asList(items);
-            ArrayDeque<FileItem> deque = new ArrayDeque<>();
-            int parentIndex;
             int itemsLen = items.length;
-            bigFilesTotal = itemsLen;
-            sortedList = new ArrayList<>(itemsLen);
-            deque.push(showDir);
-            int i = 0;
-            while (!deque.isEmpty()) {
-                FileItem parent = deque.poll();
-                parentIndex = itemList.indexOf(parent);
-                bigFilesProgress = parentIndex;
-                if (disposed) {
-                    return;
+            boolean[] excluded = new boolean[itemsLen];
+            excluded[0] = true;
+            excluded[includeIndex] = false;
+            for (int i = 1; i < itemsLen; i++) {
+                if (i != includeIndex && excluded[items[i].parent]) {
+                    excluded[i] = true;
                 }
-                //System.out.println("parentIndex:" + parentIndex);
-                if (parentIndex == -1) continue;
-                int count = 0;
-                i = Math.max(parentIndex, i);
-                for (; i < itemsLen && count < parent.childCount; i++) {
-                    FileItem child = items[i];
-                    if (child.parent == parentIndex) {
-                        count++;
-                        if ((child.flags & FileItem.TYPE_MASK) == FileItem.FILE) {
-                            sortedList.add(child);
-                        } else if ((child.flags & FileItem.TYPE_MASK) == FileItem.DIR) {
-                            deque.add(child);
-                        }
+            }
+            excluded[includeIndex] = true;
+            PriorityQueue<FileItem> queue = new PriorityQueue<>(BIG_FILES_COUNT + 1, COMPARATOR);
+            for (int i = 0; i < itemsLen; i++) {
+                if (!excluded[i]) {
+                    FileItem item = items[i];
+                    if ((item.flags & FileItem.TYPE_MASK) == FileItem.FILE) {
+                        queue.add(item);
+                        if (queue.size() > BIG_FILES_COUNT)
+                            queue.poll();
                     }
                 }
             }
-            sortedList.sort(COMPARATOR_REVERSE);
-            if (sortedList.size() > BIG_FILES_COUNT) {
-                sortedList.subList(BIG_FILES_COUNT, sortedList.size()).clear();
-                sortedList.trimToSize();
+            sortedList = new ArrayList<>(queue.size());
+            while (!queue.isEmpty()) {
+                sortedList.add(queue.poll());
             }
-            bigFilesProgress = -1;
         }
         SwingUtilities.invokeLater(() -> {
             bigFilesModel.child = sortedList;
@@ -1104,16 +1142,38 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
         });
     }
 
-    void updateDeepFiles() {
+    void updateDeepFiles(FileItem[] items) {
         updateProgressLabel();
-        FileItem[] items = thread.items.toArray(EMPTY_FILE_ITEM);
         ArrayList<FileItem> itemList;
-        if (items.length > DEEP_FILES_COUNT) {
-            FileItem[] newItems = new FileItem[DEEP_FILES_COUNT];
-            System.arraycopy(items, items.length - DEEP_FILES_COUNT, newItems, 0, DEEP_FILES_COUNT);
-            itemList = new ArrayList<>(Arrays.asList(newItems));
+        int includeIndex = showDir == null ? -1 : Arrays.asList(items).indexOf(showDir);
+        if (showDir == null || showDir.parent < 0 || includeIndex < 0) {
+            if (items.length > DEEP_FILES_COUNT) {
+                FileItem[] newItems = new FileItem[DEEP_FILES_COUNT];
+                System.arraycopy(items, items.length - DEEP_FILES_COUNT, newItems, 0, DEEP_FILES_COUNT);
+                itemList = new ArrayList<>(Arrays.asList(newItems));
+            } else {
+                itemList = new ArrayList<>(Arrays.asList(items));
+            }
         } else {
-            itemList = new ArrayList<>(Arrays.asList(items));
+            int itemsLen = items.length;
+            boolean[] excluded = new boolean[itemsLen];
+            excluded[0] = true;
+            excluded[includeIndex] = false;
+            for (int i = 1; i < itemsLen; i++) {
+                if (i != includeIndex && excluded[items[i].parent]) {
+                    excluded[i] = true;
+                }
+            }
+            excluded[includeIndex] = true;
+            int addedCount = 0;
+            itemList = new ArrayList<>(DEEP_FILES_COUNT);
+            for (int i = itemsLen - 1; i >= 0 && addedCount < DEEP_FILES_COUNT; i--) {
+                if (!excluded[i]) {
+                    addedCount++;
+                    itemList.add(items[i]);
+                }
+            }
+            itemList.trimToSize();
         }
         deepFilesModel.child = itemList;
         deepFilesModel.separator = thread.separator;
@@ -1124,13 +1184,69 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
         if (thread == null) return;
         updateProgressLabel();
         FileItem[] items = thread.items.toArray(EMPTY_FILE_ITEM);
-        ArrayList<FileItem> itemList = new ArrayList<>(items.length);
-        if (searchKey != null && !searchKey.isEmpty()) {
-            for (FileItem item : items) {
-                if (StringCache.getLow(item.name).contains(searchKey)) {
-                    boolean isDir = (item.flags & FileItem.DIR) == FileItem.DIR;
-                    if ((filterDir && isDir) || (filterFile && !isDir)) {
-                        itemList.add(item);
+        ArrayList<FileItem> itemList = new ArrayList<>(showDir == null ? 0 : items.length);
+        int includeIndex = showDir == null ? -1 : Arrays.asList(items).indexOf(showDir);
+        if (searchKey != null) {
+            final boolean filterFile = this.filterFile;
+            final boolean filterDir = this.filterDir;
+            if (showDir == null || showDir.parent < 0 || includeIndex < 0) {
+                if (!searchKey.isEmpty()) {
+                    for (FileItem item : items) {
+                        if (StringCache.getLow(item.name).contains(searchKey)) {
+                            boolean isDir = (item.flags & FileItem.DIR) == FileItem.DIR;
+                            if ((filterDir && isDir) || (filterFile && !isDir)) {
+                                itemList.add(item);
+                            }
+                        }
+                    }
+                } else if (filterFile || filterDir) {
+                    for (FileItem item : items) {
+                        boolean isDir = (item.flags & FileItem.DIR) == FileItem.DIR;
+                        if ((filterDir && isDir) || (filterFile && !isDir)) {
+                            itemList.add(item);
+                        }
+                    }
+                } else {
+                    itemList.addAll(Arrays.asList(items));
+                }
+            } else {
+                int itemsLen = items.length;
+                boolean[] excluded = new boolean[itemsLen];
+                excluded[0] = true;
+                excluded[includeIndex] = false;
+                for (int i = 1; i < itemsLen; i++) {
+                    if (i != includeIndex && excluded[items[i].parent]) {
+                        excluded[i] = true;
+                    }
+                }
+                excluded[includeIndex] = true;
+                if (!searchKey.isEmpty()) {
+                    for (int i = 0; i < itemsLen; i++) {
+                        if (!excluded[i]) {
+                            FileItem item = items[i];
+                            if (StringCache.getLow(item.name).contains(searchKey)) {
+                                boolean isDir = (item.flags & FileItem.DIR) == FileItem.DIR;
+                                if ((filterDir && isDir) || (filterFile && !isDir)) {
+                                    itemList.add(item);
+                                }
+                            }
+                        }
+                    }
+                } else if (filterFile || filterDir) {
+                    for (int i = 0; i < itemsLen; i++) {
+                        if (!excluded[i]) {
+                            FileItem item = items[i];
+                            boolean isDir = (item.flags & FileItem.DIR) == FileItem.DIR;
+                            if ((filterDir && isDir) || (filterFile && !isDir)) {
+                                itemList.add(item);
+                            }
+                        }
+                    }
+                } else {
+                    for (int i = 0; i < itemsLen; i++) {
+                        if (!excluded[i]) {
+                            itemList.add(items[i]);
+                        }
                     }
                 }
             }
@@ -1143,9 +1259,21 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
     }
 
     void search() {
-        searchKey = searchField.getText();
-        if (searchKey != null) searchKey = searchKey.toLowerCase();
-        updateSearchFiles();
+        String newSearchKey = searchField.getText();
+        if (newSearchKey != null) newSearchKey = newSearchKey.toLowerCase();
+        if ((newSearchKey != null && !newSearchKey.isEmpty())) {
+            searchKey = newSearchKey;
+            updateSearchFiles();
+        } else if (searchKey != null) {
+            searchKey = null;
+            updateSearchFiles();
+        } else {
+            if (JOptionPane.showConfirmDialog(this, "是否要展示全部文件？", TITLE, JOptionPane.YES_NO_OPTION)
+                    == JOptionPane.YES_OPTION) {
+                searchKey = "";
+                updateSearchFiles();
+            }
+        }
     }
 
     void onTableClick() {
@@ -1221,7 +1349,6 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
     }
 
     void stopExecutors() {
-        bigFilesExecutor.shutdownNow();
         searchFilesExecutor.shutdownNow();
     }
 
@@ -1321,6 +1448,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                         case FileItem.DIR_LINK:
                             return "文件夹链接";
                     }
+                    break;
                 case 1:
                     return StringCache.get(item.name) + (((item.flags & FileItem.TYPE_MASK) == FileItem.DIR) ? thread.separator : "");
                 case 2:

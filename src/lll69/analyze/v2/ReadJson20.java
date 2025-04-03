@@ -111,9 +111,10 @@ public class ReadJson20 {
                     break;
                 case NULL:
                     reader.nextNull();
+                    break;
                 case STRING:
                     if (item != null && "n".equals(name))
-                        item.name = reader.nextString();
+                        item.name = StringCache.intern(reader.nextString());
                     break;
                 case END_OBJECT:
                     if (index >= startIndex)
