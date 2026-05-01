@@ -1,4 +1,4 @@
-package lll69.analyze;
+package lll69.analyze.v1;
 
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -14,6 +14,9 @@ import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 
 import static lll69.analyze.MainActivity.NOTIFY;
+
+import lll69.analyze.App;
+import lll69.analyze.R;
 
 public class AnalyzeService extends Service implements Runnable {
     public static final String EXTRA_PATH = Intent.EXTRA_TEXT;

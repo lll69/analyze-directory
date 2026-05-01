@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/search"
+        android:icon="@drawable/abc_ic_search_api_material"
+        android:title="@android:string/search_go"
+        android:visible="false"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/sort"
+        android:icon="@drawable/ic_sort_24"
+        android:title="@string/sort"
+        app:showAsAction="ifRoom" />
+    <group
+        android:id="@+id/filter_group"
+        android:checkableBehavior="all">
+        <item
+            android:id="@+id/files_only"
+            android:title="@string/files_only"
+            android:visible="false" />
+        <item
+            android:id="@+id/dirs_only"
+            android:title="@string/dirs_only"
+            android:visible="false" />
+    </group>
+    <item
+        android:id="@+id/save"
+        android:title="@string/save_json" />
+</menu>

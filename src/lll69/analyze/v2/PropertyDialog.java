@@ -54,6 +54,12 @@ public class PropertyDialog extends JDialog {
                 break;
         }
         builder.append('\n');
+        long lastModified = item.lastModified;
+        if(lastModified != 0){
+            builder.append("修改日期：\t");
+            builder.append(frame.formatDate(lastModified));
+            builder.append('\n');
+        }
         if ((item.flags & FileItem.PERMISSION_MASK) != 0) {
             builder.append("权限：\t");
             builder.append(Utils2.getPermissionString(item.flags));
@@ -104,7 +110,7 @@ public class PropertyDialog extends JDialog {
                     }
                     builder.append('\n');
                 }
-                builder.append("完整路径：\t").append(Utils2.getPath(frame.thread, item, false)).append('\n');
+                builder.append("路径：\t").append(Utils2.getPath(frame.thread, item, false)).append('\n');
             }
         }
         builder.append(String.format("深度：\t%d", item.depth));

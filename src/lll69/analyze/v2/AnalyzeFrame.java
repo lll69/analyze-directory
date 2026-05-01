@@ -1,20 +1,10 @@
 package lll69.analyze.v2;
 
 import com.google.gson.Gson;
-
-import java.awt.*;
-import java.awt.datatransfer.Clipboard;
-import java.awt.datatransfer.DataFlavor;
-import java.awt.datatransfer.StringSelection;
-import java.awt.datatransfer.Transferable;
-import java.awt.event.*;
-import java.io.*;
-import java.nio.charset.StandardCharsets;
-import java.util.List;
-import java.util.*;
-import java.util.concurrent.SynchronousQueue;
-import java.util.concurrent.ThreadPoolExecutor;
-import java.util.concurrent.TimeUnit;
+import lll69.analyze.tools.FileEquality;
+import lll69.analyze.v1.AnalyzeWindow;
+import lll69.analyze.v1.SettingsWindow;
+import lll69.analyze.v1.view.LoadWindow;
 
 import javax.swing.Timer;
 import javax.swing.*;
@@ -26,11 +16,22 @@ import javax.swing.table.AbstractTableModel;
 import javax.swing.table.TableColumn;
 import javax.swing.table.TableColumnModel;
 import javax.swing.table.TableRowSorter;
-
-import lll69.analyze.tools.FileEquality;
-import lll69.analyze.v1.AnalyzeWindow;
-import lll69.analyze.v1.SettingsWindow;
-import lll69.analyze.v1.view.LoadWindow;
+import java.awt.*;
+import java.awt.datatransfer.Clipboard;
+import java.awt.datatransfer.DataFlavor;
+import java.awt.datatransfer.StringSelection;
+import java.awt.datatransfer.Transferable;
+import java.awt.event.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.text.DateFormat;
+import java.util.List;
+import java.util.*;
+import java.util.concurrent.SynchronousQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
 
 import static lll69.analyze.v1.Utils.VERSION;
 import static lll69.analyze.v2.FileItemGson.*;
@@ -50,7 +51,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
     public static boolean USE_NEW_LOADER = true;
     public static boolean USE_NEW_WRITER = true;
 
-    public static final String[] columnNames = new String[]{"类型", "名称", "大小", "深度"};
+    public static final String[] columnNames = new String[]{"类型", "名称", "大小", "深度", "修改日期"};
     public static final FileItem[] EMPTY_FILE_ITEM = new FileItem[0];
     public static final Comparator<FileItem> COMPARATOR = ((o1, o2) -> Long.compare(o1.size, o2.size));
     public static final Comparator<FileItem> COMPARATOR_REVERSE = ((o1, o2) -> Long.compare(o2.size, o1.size));
@@ -60,10 +61,13 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
     private int bigFilesProgress = -1, bigFilesTotal, searchFilesProgress = -1, searchFilesTotal;
     static final ArrayList<AWTEventListener> awtListeners = new ArrayList<>();
     final ArrayList<PropertyDialog> propertyDialogs = new ArrayList<>();
+    final DateFormat dateFormat;
+    final Date dateCache = new Date();
 
     final JMenuBar menuBar;
     final JMenu viewMenu;
-    final JMenuItem analyzeItem, pauseItem, cancelItem, exportItem, loadItem, loadLsItem, newViewItem;
+    final JMenuItem analyzeItem, pauseItem, cancelItem, newViewItem;
+    final JMenuItem loadItem, loadLsItem, loadGzItem, exportItem, exportGzItem;
     final JTabbedPane mainTab;
     final JTextField filesPath, searchField;
     final JButton searchButton;
@@ -90,6 +94,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
         setSize(768, 512);
         setLocationByPlatform(true);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        dateFormat = DateFormat.getDateTimeInstance();
         {
             menuBar = new JMenuBar();
             setJMenuBar(menuBar);
@@ -156,13 +161,20 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                 }
             });
             menu.add(cancelItem);
-            exportItem = new JMenuItem("导出 JSON 文件");
+            exportItem = new JMenuItem("导出 json 文件");
             exportItem.setVisible(false);
             exportItem.addActionListener(evt -> saveJson());
             menu.add(exportItem);
-            loadItem = new JMenuItem("打开 JSON 文件");
+            exportGzItem = new JMenuItem("导出 json.gz 文件");
+            exportGzItem.setVisible(false);
+            exportGzItem.addActionListener(evt -> saveJsonGz());
+            menu.add(exportGzItem);
+            loadItem = new JMenuItem("打开 json 文件");
             loadItem.addActionListener(evt -> loadJson(null));
             menu.add(loadItem);
+            loadGzItem = new JMenuItem("打开 json.gz 文件");
+            loadGzItem.addActionListener(evt -> loadJsonGz(null));
+            menu.add(loadGzItem);
             loadLsItem = new JMenuItem("打开 ls 文件");
             loadLsItem.addActionListener(evt -> loadLs(null));
 
@@ -392,12 +404,21 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                                                 TITLE, JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION)
                                             analyze(file);
                                     });
-                                } else if (file.getPath().toLowerCase().endsWith(".json")) {
-                                    SwingUtilities.invokeLater(() -> {
-                                        if (JOptionPane.showConfirmDialog(AnalyzeFrame.this, "是否加载JSON: " + file,
-                                                TITLE, JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION)
-                                            loadJson(file.getPath());
-                                    });
+                                } else {
+                                    String lowerName = file.getName().toLowerCase(Locale.ENGLISH);
+                                    if (lowerName.endsWith(".json")) {
+                                        SwingUtilities.invokeLater(() -> {
+                                            if (JOptionPane.showConfirmDialog(AnalyzeFrame.this, "是否加载JSON: " + file,
+                                                    TITLE, JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION)
+                                                loadJson(file.getPath());
+                                        });
+                                    } else if (lowerName.endsWith(".json.gz")) {
+                                        SwingUtilities.invokeLater(() -> {
+                                            if (JOptionPane.showConfirmDialog(AnalyzeFrame.this, "是否加载JSON: " + file,
+                                                    TITLE, JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION)
+                                                loadJsonGz(file.getPath());
+                                        });
+                                    }
                                 }
                             }
                         }
@@ -452,6 +473,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
             (window.thread = this.thread).windowCount++;
             window.analyzeItem.setVisible(false);
             window.exportItem.setVisible(true);
+            window.exportGzItem.setVisible(true);
             window.pauseItem.setVisible(true);
             window.cancelItem.setVisible(true);
             window.newViewItem.setVisible(true);
@@ -644,6 +666,52 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
         }
     }
 
+    void saveJsonGz() {
+        String path = new File(thread.file, System.currentTimeMillis() + ".json.gz").getPath();
+        path = JOptionPane.showInputDialog(this, "输入保存路径:", path);
+        if (path == null) return;
+        if (path.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "请输入路径!", TITLE, JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        File file = new File(path);
+        if (file.exists() && (File.separatorChar != '/' || !file.getAbsolutePath().startsWith("/dev/"))) {
+            JOptionPane.showMessageDialog(this, "文件已存在!", TITLE, JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        ProgressDialog d = new ProgressDialog(this, false, (int) file.length());
+        new Thread(d::show).start();
+        new Thread("SaveJson20") {
+            @Override
+            public void run() {
+                try {
+                    FileOutputStream fo = new FileOutputStream(file);
+                    GZIPOutputStream gzOut = new GZIPOutputStream(fo);
+                    OutputStreamWithProgress ot = new OutputStreamWithProgress(gzOut);
+                    d.stream = ot;
+                    BufferedOutputStream bo = new BufferedOutputStream(ot);
+                    OutputStreamWriter ow = new OutputStreamWriter(bo, StandardCharsets.UTF_8);
+                    SaveJson20 writer = new SaveJson20(Utils2.VERSION);
+                    writer.path = thread.file;
+                    writer.items = thread.items;
+                    writer.write(ow);
+                    bo.flush();
+                    gzOut.flush();
+                    fo.flush();
+                    ow.close();
+                    bo.close();
+                    gzOut.close();
+                    fo.close();
+                } catch (Throwable e) {
+                    e.printStackTrace();
+                    JOptionPane.showMessageDialog(AnalyzeFrame.this, "保存错误: " + e, TITLE, JOptionPane.ERROR_MESSAGE);
+                }
+                d.dispose();
+            }
+        }.start();
+    }
+
     void saveJsonNew(File file) {
         ProgressDialog d = new ProgressDialog(this, false, (int) file.length());
         new Thread(d::show).start();
@@ -667,6 +735,127 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                 } catch (Throwable e) {
                     e.printStackTrace();
                     JOptionPane.showMessageDialog(AnalyzeFrame.this, "保存错误: " + e, TITLE, JOptionPane.ERROR_MESSAGE);
+                }
+                d.dispose();
+            }
+        }.start();
+    }
+
+    public void loadJsonGz(String path) {
+        File file;
+        if (path == null) {
+            path = JOptionPane.showInputDialog(this, "输入打开路径", BROWSE_FILE);
+            if (path == null) return;
+            if (path.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "请输入路径!", TITLE, JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            if (BROWSE_FILE.equals(path)) {
+                LookAndFeel laf = UIManager.getLookAndFeel();
+                if (Utils2.changeTheme) {
+                    setLookAndFeel(new MetalLookAndFeel());
+                }
+                int result = JFileChooser.CANCEL_OPTION;
+                JFileChooser chooser = null;
+                try {
+                    chooser = new JFileChooser();
+                    FileFilter filter = new FileFilter() {
+                        @Override
+                        public boolean accept(File f) {
+                            if (f != null) {
+                                return f.isDirectory() || f.getName().toLowerCase(Locale.ENGLISH).endsWith(".json.gz");
+                            }
+                            return false;
+                        }
+
+                        @Override
+                        public String getDescription() {
+                            return "json.gz";
+                        }
+                    };
+                    chooser.addChoosableFileFilter(filter);
+                    chooser.setFileFilter(filter);
+                    result = chooser.showOpenDialog(this);
+                } catch (InternalError e) {
+                    e.printStackTrace();
+                    JOptionPane.showMessageDialog(this, "无法选择文件: " + e, TITLE, JOptionPane.ERROR_MESSAGE);
+                }
+                if (Utils2.changeTheme) {
+                    setLookAndFeel(laf);
+                }
+                if (result == JFileChooser.APPROVE_OPTION) {
+                    file = chooser.getSelectedFile();
+                    path = file.getPath();
+                } else {
+                    return;
+                }
+            } else {
+                file = new File(path);
+            }
+        } else {
+            file = new File(path);
+        }
+        if (!file.isFile() && path.length() >= 3 && path.startsWith("\"") && path.endsWith("\"")) {
+            file = new File(path.substring(1, path.length() - 1));
+        }
+        if (!file.isFile()) {
+            JOptionPane.showMessageDialog(this, "文件不存在!", TITLE, JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        setTitle("分析文件夹 - JSON: " + file);
+
+        File fl = file;
+        ProgressDialog d = new ProgressDialog(this, true, (int) fl.length());
+        new Thread(d::show).start();
+        new Thread("ReadJson20") {
+            @Override
+            public void run() {
+                try {
+                    FileInputStream fis = new FileInputStream(fl);
+                    InputStreamWithProgress in = new InputStreamWithProgress(fis);
+                    d.stream = in;
+                    GZIPInputStream gzIn = new GZIPInputStream(in);
+                    InputStreamReader ir = new InputStreamReader(gzIn, StandardCharsets.UTF_8);
+                    ReadJson20 reader = new ReadJson20();
+                    int result = reader.read(ir);
+                    ir.close();
+                    gzIn.close();
+                    in.close();
+
+                    if (result == ReadJson20.READ_VERSION_1) {
+                        d.dispose();
+                        AnalyzeFrame.this.setTitle(TITLE);
+                        new LoadWindow(AnalyzeFrame.this, fl);
+                        return;
+                    } else if (result == ReadJson20.READ_UNSUPPORTED_VERSION) {
+                        d.dispose();
+                        AnalyzeFrame.this.setTitle(TITLE);
+                        JOptionPane.showMessageDialog(AnalyzeFrame.this, "不支持打开" + reader.version + "版本的JSON", TITLE, JOptionPane.ERROR_MESSAGE);
+                        return;
+                    }
+                    progress.setVisible(false);
+                    analyzeItem.setVisible(false);
+                    pauseItem.setVisible(false);
+                    cancelItem.setVisible(false);
+                    exportItem.setVisible(true);
+                    exportGzItem.setVisible(true);
+                    newViewItem.setVisible(true);
+                    if (thread != null) {
+                        thread.windowCount--;
+                    }
+                    thread = new AnalyzeThread();
+                    finished = false;
+                    thread.separator = reader.separator.charAt(0);
+                    thread.items = reader.items;
+                    thread.file = reader.path;
+                    thread.finished = true;
+                    if (!thread.items.isEmpty()) {
+                        showDir = thread.items.get(0);
+                        SwingUtilities.invokeLater(AnalyzeFrame.this::update);
+                    }
+                } catch (Throwable e) {
+                    e.printStackTrace();
+                    JOptionPane.showMessageDialog(AnalyzeFrame.this, "JSON错误: " + e, TITLE, JOptionPane.ERROR_MESSAGE);
                 }
                 d.dispose();
             }
@@ -752,7 +941,11 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                     pauseItem.setVisible(false);
                     cancelItem.setVisible(false);
                     exportItem.setVisible(true);
+                    exportGzItem.setVisible(true);
                     newViewItem.setVisible(true);
+                    if (thread != null) {
+                        thread.windowCount--;
+                    }
                     thread = new AnalyzeThread();
                     finished = false;
                     thread.separator = data.separator.charAt(0);
@@ -820,6 +1013,9 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
             return;
         }
 
+        if (thread != null) {
+            thread.windowCount--;
+        }
         LsAnalyzer analyzer = new LsAnalyzer();
         analyzer.data = thread = new AnalyzeThread();
         analyzer.charset = "UTF-8";
@@ -868,7 +1064,11 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                     pauseItem.setVisible(false);
                     cancelItem.setVisible(false);
                     exportItem.setVisible(true);
+                    exportGzItem.setVisible(true);
                     newViewItem.setVisible(true);
+                    if (thread != null) {
+                        thread.windowCount--;
+                    }
                     thread = new AnalyzeThread();
                     finished = false;
                     thread.separator = reader.separator.charAt(0);
@@ -895,6 +1095,10 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
         setTitle("分析文件夹 - " + file);
         analyzeItem.setVisible(false);
         exportItem.setVisible(true);
+        exportGzItem.setVisible(true);
+        if (thread != null) {
+            thread.windowCount--;
+        }
         thread = new AnalyzeThread();
         finished = false;
         thread.file = file.getPath();
@@ -986,8 +1190,8 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                     }
                 }
             } else {
-                progressLabel.setText(String.format("当前第%d层，%d/%d个文件 %s", thread.currentDepth, thread.cdCurrent.get(),
-                        thread.cdCount, thread.currentFile == null ? "" : thread.currentFile.toString()));
+                progressLabel.setText(String.format("当前第%1$d层(%2$d/%3$d个文件夹) 当前文件夹(%5$d/%6$d) %4$s", thread.currentDepth, thread.cdCurrent.get(),
+                        thread.cdCount, thread.currentFile == null ? "" : thread.currentFile.toString(), thread.dirCurrent.get(), thread.dirCount));
             }
         }
     }
@@ -1260,7 +1464,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
 
     void search() {
         String newSearchKey = searchField.getText();
-        if (newSearchKey != null) newSearchKey = newSearchKey.toLowerCase();
+        if (newSearchKey != null) newSearchKey = newSearchKey.toLowerCase(Locale.ENGLISH);
         if ((newSearchKey != null && !newSearchKey.isEmpty())) {
             searchKey = newSearchKey;
             updateSearchFiles();
@@ -1406,6 +1610,11 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
         });
     }
 
+    String formatDate(long date) {
+        dateCache.setTime(date);
+        return dateFormat.format(dateCache);
+    }
+
     class TableModel extends AbstractTableModel {
         ArrayList<FileItem> child = new ArrayList<>();
         char separator;
@@ -1430,6 +1639,12 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
             switch (columnIndex) {
                 case 2:
                     return Utils2.formatSize(item.size, true);
+                case 4:
+                    long lastModified = item.lastModified;
+                    if (lastModified == 0) {
+                        return "";
+                    }
+                    return formatDate(lastModified);
             }
             return getValueObjAt(rowIndex, columnIndex);
         }
@@ -1444,9 +1659,9 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                         case FileItem.DIR:
                             return "文件夹";
                         case FileItem.FILE_LINK:
-                            return "文件链接";
+                            return separator == '\\' ? "文件链接" : "链接";
                         case FileItem.DIR_LINK:
-                            return "文件夹链接";
+                            return separator == '\\' ? "文件夹链接" : "链接";
                     }
                     break;
                 case 1:
@@ -1455,6 +1670,8 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                     return item.size;
                 case 3:
                     return item.depth;
+                case 4:
+                    return item.lastModified;
             }
             return null;
         }

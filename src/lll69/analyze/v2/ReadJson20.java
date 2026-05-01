@@ -107,6 +107,9 @@ public class ReadJson20 {
                         case "c"://childCount
                             item.childCount = reader.nextInt();
                             break;
+                        case "m"://lastModified
+                            item.lastModified = reader.nextLong();
+                            break;
                     }
                     break;
                 case NULL:

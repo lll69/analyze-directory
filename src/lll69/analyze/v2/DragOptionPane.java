@@ -42,7 +42,7 @@ public class DragOptionPane extends JOptionPane {
             public synchronized void drop(DropTargetDropEvent e) {
                 try {
                     e.acceptDrop(DnDConstants.ACTION_COPY);
-                    java.util.List<File> files = (List<File>) e.getTransferable().getTransferData(DataFlavor.javaFileListFlavor);
+                    List<File> files = (List<File>) e.getTransferable().getTransferData(DataFlavor.javaFileListFlavor);
                     if (files.size() == 1) {
                         File file = files.get(0);
                         if (file.exists()) {

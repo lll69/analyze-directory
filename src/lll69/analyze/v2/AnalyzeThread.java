@@ -11,10 +11,7 @@ import java.nio.file.LinkOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.PosixFileAttributes;
 import java.nio.file.attribute.PosixFilePermission;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Objects;
-import java.util.Scanner;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static lll69.analyze.v2.FileItemGson.copyFrom;
@@ -49,6 +46,8 @@ public class AnalyzeThread extends Thread {
     volatile short currentDepth;
     volatile int cdCount;
     final AtomicInteger cdCurrent = new AtomicInteger();
+    volatile int dirCount;
+    final AtomicInteger dirCurrent = new AtomicInteger();
     volatile boolean finished, cancelled;
     volatile boolean paused, cancelling;
     volatile File currentFile;
@@ -113,6 +112,7 @@ public class AnalyzeThread extends Thread {
                 if ((item.flags & FileItem.TYPE_MASK) == FileItem.FILE) {
                     item.size = attr.size();
                 }
+                item.lastModified = attr.lastModifiedTime().toMillis();
                 filled = true;
             } catch (Exception ignored) {
             }
@@ -123,6 +123,7 @@ public class AnalyzeThread extends Thread {
                     item.flags |= FileItem.DIR;
                 else
                     item.size = file.length();
+                item.lastModified = file.lastModified();
             } catch (Exception e) {
                 e.printStackTrace();
             }
@@ -133,8 +134,8 @@ public class AnalyzeThread extends Thread {
         super("AnalyzeThread");
     }
 
-    private Struct newStruct(File file, FileItem item, int index){
-        if(usedFiles.isEmpty()){
+    private Struct newStruct(File file, FileItem item, int index) {
+        if (usedFiles.isEmpty()) {
             return new Struct(file, item, index);
         }
         Struct result = usedFiles.pollFirst();
@@ -157,6 +158,29 @@ public class AnalyzeThread extends Thread {
             fillItem(item, f);
             files.add(newStruct(f, item, 0));
             items.add(item);
+            if (separator == '/' && "/".equals(f.getAbsolutePath())) {
+                HashSet<String> excludeFiles = new HashSet<>();
+                excludeFiles.add("dev");
+                excludeFiles.add("proc");
+                excludeFiles.add("sys");
+                excludeFiles.add("media");
+                excludeFiles.add("mnt");
+                Struct file = files.pollFirst();
+                File[] children = file.f.listFiles();
+                if (children != null) {
+                    file.fi.childCount = children.length;
+                    dirCurrent.set(0);
+                    dirCount = children.length;
+                    for (File child : children) {
+                        dirCurrent.getAndIncrement();
+                        if (excludeFiles.contains(child.getName())) {
+                            file.fi.childCount--;
+                            continue;
+                        }
+                        fillChild(items, files, file, child);
+                    }
+                }
+            }
         }
         loop:
         while (!files.isEmpty()) {
@@ -170,34 +194,27 @@ public class AnalyzeThread extends Thread {
             cdCurrent.getAndIncrement();
             switch (file.fi.flags & FileItem.TYPE_MASK) {
                 case FileItem.DIR:
+                    dirCurrent.set(0);
+                    dirCount = 0;
                     File[] children = file.f.listFiles();
                     if (children != null) {
                         file.fi.childCount = children.length;
+                        dirCurrent.set(0);
+                        dirCount = children.length;
                         for (File child : children) {
-                            FileItem item = new FileItem();
-                            fillItem(item, child);
-                            item.parent = file.index;
-                            item.depth = (short) (file.fi.depth + 1);
-                            items.add(item);
-                            switch (item.flags & FileItem.TYPE_MASK) {
-                                case FileItem.FILE:
-                                    long itemSize = item.size;
-                                    while (item.parent != -1) {
-                                        (item = items.get(item.parent)).size += itemSize;
-                                    }
-                                    break;
-                                case FileItem.DIR:
-                                    files.add(newStruct(child, item, items.size() - 1));
-                                    break;
-                            }
+                            dirCurrent.getAndIncrement();
+                            fillChild(items, files, file, child);
                         }
                     }
                     break;
                 case FileItem.FILE:
-                    System.err.println("FileItem is a file!");
                     FileItem item = file.fi;
+                    long size = item.size;
+                    long lastModified = item.lastModified;
                     while (item.parent != -1) {
-                        (item = items.get(item.parent)).size += file.fi.size;
+                        item = items.get(item.parent);
+                        item.size += size;
+                        item.lastModified = Math.max(item.lastModified, lastModified);
                     }
                     break;
             }
@@ -220,6 +237,26 @@ public class AnalyzeThread extends Thread {
         usedFiles = null;
         currentFile = null;
         finished = true;
+    }
+
+    private void fillChild(ArrayList<FileItem> items, ArrayDeque<Struct> files, Struct file, File child) {
+        FileItem item;
+        item = new FileItem();
+        fillItem(item, child);
+        item.parent = file.index;
+        item.depth = (short) (file.fi.depth + 1);
+        items.add(item);
+        switch (item.flags & FileItem.TYPE_MASK) {
+            case FileItem.FILE:
+                long itemSize = item.size;
+                while (item.parent != -1) {
+                    (item = items.get(item.parent)).size += itemSize;
+                }
+                break;
+            case FileItem.DIR:
+                files.add(newStruct(child, item, items.size() - 1));
+                break;
+        }
     }
 
     public static void main(String[] args) throws IOException {

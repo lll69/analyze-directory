@@ -1,6 +1,8 @@
 package lll69.analyze.v2;
 
+import java.util.AbstractList;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public class Utils2 {
@@ -182,5 +184,49 @@ public class Utils2 {
             result[8] = 'x';
         }
         return String.valueOf(result);
+    }
+
+    public static void removeItem(ArrayList<FileItem> itemList, int removeIndex) {
+        FileItem[] items = itemList.toArray(AnalyzeFrame.EMPTY_FILE_ITEM);
+        int itemsLen = items.length;
+        boolean[] excluded = new boolean[itemsLen];
+        int[] offsets = new int[itemsLen];
+        excluded[removeIndex] = true;
+        for (int i = removeIndex + 1; i < itemsLen; i++) {
+            if (excluded[items[i].parent]) {
+                excluded[i] = true;
+            }
+        }
+        offsets[removeIndex] = -1;
+        for (int i = removeIndex + 1; i < itemsLen; i++) {
+            if (excluded[i]) {
+                offsets[i] = offsets[i - 1] - 1;
+            } else {
+                offsets[i] = offsets[i - 1];
+            }
+        }
+        for (int i = removeIndex + 1; i < itemsLen; i++) {
+            if (excluded[i]) {
+                items[i-offsets[i]] = items[i];
+            }
+        }
+        int removedSize = itemsLen + offsets[itemsLen - 1];
+        itemList.clear();
+        itemList.addAll(new AbstractList<FileItem>() {
+            @Override
+            public FileItem get(int index) {
+                return items[index];
+            }
+
+            @Override
+            public int size() {
+                return removedSize;
+            }
+
+            @Override
+            public Object[] toArray() {
+                return Arrays.copyOf(items, removedSize);
+            }
+        });
     }
 }

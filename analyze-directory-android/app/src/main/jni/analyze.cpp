@@ -24,6 +24,7 @@ void fillItem(char *path, FileItem &item) {
     if (S_ISLNK(st.st_mode))item.flags |= TYPE_LINK;
     if ((item.flags & TYPE_MASK) == TYPE_FILE)
         item.size = st.st_size;
+    item.lastModMillis = st.st_mtim.tv_sec * 1000LL + st.st_mtim.tv_nsec / 1000000LL;
     item.flags |= ((st.st_mode & (S_IRWXU + S_IRWXG + S_IRWXO)) << PERM_SHIFT);
 }
 
@@ -43,13 +44,58 @@ int analyze(const char *path, std::vector<FileItem> &itemVec) {
     itemVec.push_back(t.item);
     tempVec.push(t);
 
+    char pathTemp[PATH_MAX + 1];
+    int pathOffset;
+    pathTemp[0] = '\0';
+
+    if (strcmp("/", path) == 0) do {
+        Temp t0 = tempVec.front();
+        tempVec.pop();
+        DIR *dir = opendir(t0.path);
+        if (dir == NULL)break;
+        count++;
+        int baseLength = strlen(t0.path);
+        memcpy(pathTemp, t0.path, baseLength);
+        pathTemp[baseLength++] = '/';
+        pathTemp[baseLength] = '\0';
+
+        dirent *child;
+        while ((child = readdir(dir)) != NULL) {
+            if (strcmp(".", child->d_name) == 0 || strcmp("..", child->d_name) == 0)continue;
+            if (strcmp("dev", child->d_name) == 0 || strcmp("proc", child->d_name) == 0 || strcmp("sys", child->d_name) == 0 || strcmp("media", child->d_name) == 0 || strcmp("mnt", child->d_name) == 0)continue;
+            Temp t{};
+            t.index = itemVec.size();
+            t.item.parent = t0.index;
+            t.item.depth = t0.item.depth + 1;
+            itemVec[t0.index].childCount++;
+            memcpy(t.path, pathTemp, baseLength);
+            strcpy(t.path + baseLength, child->d_name);
+            strcpy(t.item.name, child->d_name);
+            fillItem(t.path, t.item);
+            itemVec.push_back(t.item);
+            if ((t.item.flags & TYPE_MASK) == TYPE_DIR)
+                tempVec.push(t);
+            else if ((t.item.flags & TYPE_MASK) == TYPE_FILE) {
+                FileItem item = t.item;
+                while (item.parent != -1) {
+                    itemVec[item.parent].size += t.item.size;
+                    item = itemVec[item.parent];
+                }
+            }
+        }
+        closedir(dir);
+    } while (false);
+
     while (!tempVec.empty()) {
         Temp t0 = tempVec.front();
         tempVec.pop();
         DIR *dir = opendir(t0.path);
         if (dir == NULL)continue;
         count++;
-        chdir(t0.path);
+        int baseLength = strlen(t0.path);
+        memcpy(pathTemp, t0.path, baseLength);
+        pathTemp[baseLength++] = '/';
+        pathTemp[baseLength] = '\0';
 
         dirent *child;
         while ((child = readdir(dir)) != NULL) {
@@ -59,7 +105,8 @@ int analyze(const char *path, std::vector<FileItem> &itemVec) {
             t.item.parent = t0.index;
             t.item.depth = t0.item.depth + 1;
             itemVec[t0.index].childCount++;
-            realpath(child->d_name, t.path);
+            memcpy(t.path, pathTemp, baseLength);
+            strcpy(t.path + baseLength, child->d_name);
             strcpy(t.item.name, child->d_name);
             fillItem(t.path, t.item);
             itemVec.push_back(t.item);
@@ -79,8 +126,7 @@ int analyze(const char *path, std::vector<FileItem> &itemVec) {
     return count;
 }
 
-bool writeJson(const char *jsonPath, const char *rootPath, std::vector<FileItem> &itemVec) {
-    FILE *outJson = fopen(jsonPath, "w");
+bool writeJson(FILE *outJson, const char *rootPath, std::vector<FileItem> &itemVec) {
     if (outJson != NULL) {
         char buffer[65536];
         rapidjson::FileWriteStream outStream(outJson, buffer, sizeof(buffer));
@@ -123,11 +169,15 @@ bool writeJson(const char *jsonPath, const char *rootPath, std::vector<FileItem>
     }
 }
 
+bool writeJson(const char *jsonPath, const char *rootPath, std::vector<FileItem> &itemVec) {
+    return writeJson(fopen(jsonPath, "w"), rootPath, itemVec);
+}
+
 int main(int argc, char *argv[]) {
     printf("Folder analyzer v%s\n", VERSION);
     if (argc != 3) {
         printf("Usage: %s <directory> <save JSON full path>\n", argv[0]);
-        return 0;
+        return 1;
     }
     char jsonPath[PATH_MAX + 1]{0};
     realpath(argv[2], jsonPath);
@@ -135,13 +185,20 @@ int main(int argc, char *argv[]) {
     char realPath[4096]{0};
     realpath(argv[1], realPath);
     if (strlen(realPath) == 0)strcpy(realPath, argv[1]);
+    FILE *outJson = fopen(jsonPath, "w");
+    if (outJson == NULL) {
+        perror("Failed to open JSON file");
+        return 1;
+    }
     printf("Start analyze %s\n", realPath);
     int count = analyze(realPath, itemVec);
-    printf("Analyze finished! Folder count: %d, Total count: %d\n", count, itemVec.size());
+    printf("Analyze finished! Folder count: %d, Total count: %d\n", count, (int) itemVec.size());
     printf("Writing to %s\n", jsonPath);
-    if (writeJson(jsonPath, realPath, itemVec)) {
+    if (writeJson(outJson, realPath, itemVec)) {
         printf("Success\n");
+        return 0;
     } else {
         perror("Failed to write JSON");
+        return 1;
     }
 }

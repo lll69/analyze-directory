@@ -2,6 +2,8 @@ package lll69.analyze;
 
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -14,13 +16,7 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
-import android.widget.EditText;
-import android.widget.HorizontalScrollView;
-import android.widget.LinearLayout;
-import android.widget.ListView;
-import android.widget.Toast;
+import android.widget.*;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -30,6 +26,10 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import lll69.analyze.v1.Utils;
+import lll69.analyze.v2.AnalyzeActivity2;
+import lll69.analyze.v2.AnalyzeService2;
+import lll69.analyze.v2.ViewJsonActivity2;
 import lll69.fileexplorer.FileExplorerView;
 import lll69.fileexplorer.FolderPath;
 
@@ -42,6 +42,8 @@ public class MainActivity extends AppCompatActivity implements AdapterView.OnIte
     public static final String MAX_LEVEL = "max_level";
     public static final String CHOOSE = "choose";
     public static final String NOTIFY = "notify";
+    public static final String OPEN_JSON_V2 = "open_json_v2";
+    public static final String COPY_COMMAND = "copy_command";
     ListView listView;
     ArrayList<String> items;
 
@@ -52,6 +54,8 @@ public class MainActivity extends AppCompatActivity implements AdapterView.OnIte
         items = new ArrayList<>();
         items.add(Environment.getExternalStorageDirectory().getPath());
         items.add(CHOOSE);
+        items.add(OPEN_JSON_V2);
+        items.add(COPY_COMMAND);
         listView = findViewById(R.id.list);
         listView.setAdapter(new ArrayAdapter<String>(this,
                 android.R.layout.simple_list_item_1, android.R.id.text1, items) {
@@ -60,6 +64,10 @@ public class MainActivity extends AppCompatActivity implements AdapterView.OnIte
                 String item = super.getItem(position);
                 if (CHOOSE.equals(item)) {
                     item = getString(R.string.choose_directory);
+                } else if (OPEN_JSON_V2.equals(item)) {
+                    item = getString(R.string.load_json_v2);
+                } else if (COPY_COMMAND.equals(item)) {
+                    item = getString(R.string.copy_analyze_command);
                 } else if (position == 0) {
                     item = getString(R.string.internal_storage);
                 }
@@ -74,6 +82,10 @@ public class MainActivity extends AppCompatActivity implements AdapterView.OnIte
     @Override
     public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
         String path = items.get(position);
+        if (COPY_COMMAND.equals(path)) {
+            open(COPY_COMMAND);
+            return;
+        }
         try {
             if (ContextCompat.checkSelfPermission(this, READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
                 if (ActivityCompat.shouldShowRequestPermissionRationale(this, READ_EXTERNAL_STORAGE)) {
@@ -114,8 +126,8 @@ public class MainActivity extends AppCompatActivity implements AdapterView.OnIte
                             File f = new File(p.getPath());
                             assertion(f.canRead());
                             f.listFiles();
-                            startActivity(new Intent(this, AnalyzeActivity.class)
-                                    .putExtra(AnalyzeService.EXTRA_PATH, f.getPath()));
+                            startActivity(new Intent(this, AnalyzeActivity2.class)
+                                    .putExtra(AnalyzeService2.EXTRA_PATH, f.getPath()));
                         } catch (Throwable e) {
                             e.printStackTrace();
                             Toast.makeText(this, R.string.permission_denied, Toast.LENGTH_SHORT).show();
@@ -124,9 +136,15 @@ public class MainActivity extends AppCompatActivity implements AdapterView.OnIte
                     .setNegativeButton(R.string.cancel, null)
                     .create();
             d.show();
+        } else if (OPEN_JSON_V2.equals(path)) {
+            startActivity(new Intent(this, ViewJsonActivity2.class));
+        } else if (COPY_COMMAND.equals(path)) {
+            String command = new File(getApplicationInfo().nativeLibraryDir, "libanalyze_exec.so").getPath();
+            ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText(null, command));
+            Toast.makeText(this, getString(R.string.copied_format, command), Toast.LENGTH_SHORT).show();
         } else {
-            startActivity(new Intent(this, AnalyzeActivity.class)
-                    .putExtra(AnalyzeService.EXTRA_PATH, path));
+            startActivity(new Intent(this, AnalyzeActivity2.class)
+                    .putExtra(AnalyzeService2.EXTRA_PATH, path));
         }
     }
 

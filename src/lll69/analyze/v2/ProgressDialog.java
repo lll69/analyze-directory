@@ -24,6 +24,7 @@ public class ProgressDialog extends JDialog implements ActionListener {
         if (in) {
             timer = new Timer(16, this);
         } else {
+            bar.setStringPainted(true);
             SwingUtilities.invokeLater(() -> {
                 bar.setIndeterminate(true);
                 SwingUtilities.updateComponentTreeUI(bar);

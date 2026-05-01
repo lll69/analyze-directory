@@ -10,6 +10,7 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="false"
+        android:extractNativeLibs="true"
         android:theme="@style/AppTheme">
         <activity
             android:name=".MainActivity"
@@ -21,8 +22,16 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".AnalyzeActivity"
+            android:name=".v1.AnalyzeActivity"
             android:label="@string/analyze"
+            android:theme="@style/AppTheme.NoActionBar" />
+        <activity
+            android:name=".v2.AnalyzeActivity2"
+            android:label="@string/analyze"
+            android:theme="@style/AppTheme.NoActionBar" />
+        <activity
+            android:name=".v2.ViewJsonActivity2"
+            android:label="@string/load_json"
             android:theme="@style/AppTheme.NoActionBar" />
 
         <activity
@@ -31,7 +40,12 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <service
-            android:name=".AnalyzeService"
+            android:name=".v1.AnalyzeService"
+            android:enabled="true"
+            android:exported="false"
+            android:label="@string/analyze" />
+        <service
+            android:name=".v2.AnalyzeService2"
             android:enabled="true"
             android:exported="false"
             android:label="@string/analyze" />

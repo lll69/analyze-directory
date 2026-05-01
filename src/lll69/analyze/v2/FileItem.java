@@ -28,4 +28,6 @@ public class FileItem {
     public long size;
     public short depth;
     public int parent, childCount;
+
+    public long lastModified;
 }

@@ -1,6 +1,7 @@
 package lll69.analyze.v2;
 
 import java.util.HashMap;
+import java.util.Locale;
 
 public class StringCache {
     private static final boolean ENABLE_INTERN = false;
@@ -45,7 +46,7 @@ public class StringCache {
     public static String getLow(String str) {
         String result = lowStringCache.get(str);
         if (result == null) {
-            result = str.toLowerCase();
+            result = str.toLowerCase(Locale.ENGLISH);
             if (str.equals(result)) {
                 str = result;
             }
@@ -55,7 +56,7 @@ public class StringCache {
     }
 
     public static String getLow(Object obj) {
-        return obj instanceof char[] ? getLow((char[]) obj) : getLow(String.valueOf(String.valueOf(obj)));
+        return obj instanceof char[] ? getLow((char[]) obj) : getLow(String.valueOf(obj));
     }
 
     public static String getLow(char[] ch) {
@@ -78,7 +79,7 @@ public class StringCache {
     }
 
     public static String putLow(char[] ch) {
-        String result = put(ch).toLowerCase();
+        String result = put(ch).toLowerCase(Locale.ENGLISH);
         lowCache.put(ch, result);
         return result;
     }

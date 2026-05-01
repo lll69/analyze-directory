@@ -5,16 +5,20 @@ import android.content.Context;
 import android.os.StrictMode;
 import android.preference.PreferenceManager;
 
-import java.nio.file.FileSystem;
-import java.nio.file.FileSystems;
-import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
+import java.util.HashMap;
 
 import static lll69.analyze.MainActivity.MAX_LEVEL;
+
+import lll69.analyze.v1.AnalyzeService;
+import lll69.analyze.v1.Utils;
+import lll69.analyze.v2.AnalyzeService2;
+import lll69.analyze.v2.AnalyzeThreadNative;
 
 public class App extends Application {
     private static App app;
     public ArrayList<AnalyzeService.TaskThread> threadList = new ArrayList<>();
+    public HashMap<String, AnalyzeThreadNative> threadList2 = new HashMap<>();
 
     @Override
     public void onCreate() {

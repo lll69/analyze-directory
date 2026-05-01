@@ -26,6 +26,7 @@ struct FileItem {
     long long size;
     short depth;
     int parent, childCount;
+    long long lastModMillis;
 };
 
 int analyze(const char *path, std::vector<FileItem> &itemVec);

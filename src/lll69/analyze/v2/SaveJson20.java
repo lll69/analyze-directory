@@ -41,6 +41,9 @@ public class SaveJson20 {
             writer.name("d").value(item.depth);
             writer.name("p").value(item.parent);
             writer.name("c").value(item.childCount);
+            if (item.lastModified != 0) {
+                writer.name("m").value(item.lastModified);
+            }
             writer.endObject();
         }
         writer.endArray();
@@ -56,6 +59,7 @@ public class SaveJson20 {
         writer.name("d").value("depth");
         writer.name("p").value("parent");
         writer.name("c").value("childCount");
+        writer.name("m").value("lastModified");
         writer.name("f").beginObject();
         writer.name("DIR").value(FileItem.DIR);
         writer.name("LINK").value(FileItem.LINK);

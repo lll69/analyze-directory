@@ -1,4 +1,4 @@
-package lll69.analyze;
+package lll69.analyze.v1;
 
 import android.annotation.SuppressLint;
 import android.app.ProgressDialog;
@@ -7,7 +7,6 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
-import android.os.Environment;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -35,11 +34,14 @@ import androidx.core.content.res.TypedArrayUtils;
 import androidx.core.widget.ContentLoadingProgressBar;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
+import lll69.analyze.App;
+import lll69.analyze.R;
 import lll69.fileexplorer.FileExplorerView;
 
 import static androidx.recyclerview.widget.RecyclerView.VERTICAL;
-import static lll69.analyze.AnalyzeService.EXTRA_PATH;
-import static lll69.analyze.Utils.formatSize;
+import static lll69.analyze.v1.AnalyzeService.EXTRA_PATH;
+import static lll69.analyze.v1.Utils.formatSize;
 
 public class AnalyzeActivity extends AppCompatActivity {
     MaterialToolbar toolbar;
@@ -255,7 +257,7 @@ public class AnalyzeActivity extends AppCompatActivity {
                             currentItem = (DirItem) fileItem;
                             refresh(thread.root.getProgress(), true);
                         } else {
-                            FileExplorerView.openFile(AnalyzeActivity.this, fileItem.file);
+                            FileExplorerView.openFile(AnalyzeActivity.this, new File(fileItem.path));
                         }
                     }
                 }
