@@ -57,7 +57,7 @@ public class PropertyDialog extends JDialog {
         long lastModified = item.lastModified;
         if(lastModified != 0){
             builder.append("修改日期：\t");
-            builder.append(frame.formatDate(lastModified));
+            builder.append(frame.formatDateTime(lastModified));
             builder.append('\n');
         }
         if ((item.flags & FileItem.PERMISSION_MASK) != 0) {
@@ -72,7 +72,7 @@ public class PropertyDialog extends JDialog {
                     if (items == null) {
                         items = itemList.toArray(AnalyzeFrame.EMPTY_FILE_ITEM);
                     }
-                    int includeIndex = Arrays.asList(items).indexOf(item);
+                    int includeIndex = ArrayUtil.indexOf(items, item);
                     int itemsLen = items.length;
                     boolean[] excluded = new boolean[itemsLen];
                     excluded[0] = true;

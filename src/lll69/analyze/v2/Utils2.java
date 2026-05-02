@@ -1,9 +1,6 @@
 package lll69.analyze.v2;
 
-import java.util.AbstractList;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import java.util.*;
 
 public class Utils2 {
     public static final String VERSION = "2.1";
@@ -13,6 +10,8 @@ public class Utils2 {
     public static final long GB = MB * KB;
     public static final long TB = GB * KB;
     public static boolean changeTheme = true;
+    private static final StringBuilder formatCache = new StringBuilder();
+    private static final Formatter formatter = new Formatter(formatCache);
 
     public static String getPath(AnalyzeThread thread, FileItem item, boolean endSep) {
         return getPath(thread, item, null, thread.separator, false, endSep);
@@ -113,41 +112,60 @@ public class Utils2 {
         return result;
     }
 
+    private static String connectB(long a) {
+        final StringBuilder result = formatCache;
+        synchronized (result) {
+            result.setLength(0);
+            result.append(a);
+            result.append("B");
+            return result.toString();
+        }
+    }
+
+    private static String formatString(String format, Object... args) {
+        final StringBuilder result = formatCache;
+        synchronized (result) {
+            result.setLength(0);
+            formatter.format(format, args);
+            return result.toString();
+        }
+    }
+
     public static String formatSize(long size, boolean showByte) {
         double sizeDouble = size;
         if (showByte) {
             if (size >= TB)
-                return String.format("%.3fT(%d)", sizeDouble / TB, size);
+                return formatString("%.3fT(%d)", sizeDouble / TB, size);
             else if (size >= GB)
-                return String.format("%.3fG(%d)", sizeDouble / GB, size);
+                return formatString("%.3fG(%d)", sizeDouble / GB, size);
             else if (size >= MB)
-                return String.format("%.3fM(%d)", sizeDouble / MB, size);
+                return formatString("%.3fM(%d)", sizeDouble / MB, size);
             else if (size >= KB)
-                return String.format("%.3fK(%d)", sizeDouble / KB, size);
+                return formatString("%.3fK(%d)", sizeDouble / KB, size);
         } else {
             if (size >= TB)
-                return String.format("%.3fT", sizeDouble / TB);
+                return formatString("%.3fT", sizeDouble / TB);
             else if (size >= GB)
-                return String.format("%.3fG", sizeDouble / GB);
+                return formatString("%.3fG", sizeDouble / GB);
             else if (size >= MB)
-                return String.format("%.3fM", sizeDouble / MB);
+                return formatString("%.3fM", sizeDouble / MB);
             else if (size >= KB)
-                return String.format("%.3fK", sizeDouble / KB);
+                return formatString("%.3fK", sizeDouble / KB);
         }
-        return size + "B";
+        return connectB(size);
     }
 
     public static String formatSize(long size, int digit, boolean showByte) {
         double sizeDouble = size;
         if (size >= TB)
-            return String.format("%." + digit + "fT", sizeDouble / TB) + (showByte ? "(" + size + ")" : "");
+            return formatString("%." + digit + "fT", sizeDouble / TB) + (showByte ? "(" + size + ")" : "");
         else if (size >= GB)
-            return String.format("%." + digit + "fG", sizeDouble / GB) + (showByte ? "(" + size + ")" : "");
+            return formatString("%." + digit + "fG", sizeDouble / GB) + (showByte ? "(" + size + ")" : "");
         else if (size >= MB)
-            return String.format("%." + digit + "fM", sizeDouble / MB) + (showByte ? "(" + size + ")" : "");
+            return formatString("%." + digit + "fM", sizeDouble / MB) + (showByte ? "(" + size + ")" : "");
         else if (size >= KB)
-            return String.format("%." + digit + "fK", sizeDouble / KB) + (showByte ? "(" + size + ")" : "");
-        return size + "B";
+            return formatString("%." + digit + "fK", sizeDouble / KB) + (showByte ? "(" + size + ")" : "");
+        return connectB(size);
     }
 
     public static String getPermissionString(int flags) {
@@ -207,7 +225,7 @@ public class Utils2 {
         }
         for (int i = removeIndex + 1; i < itemsLen; i++) {
             if (excluded[i]) {
-                items[i-offsets[i]] = items[i];
+                items[i - offsets[i]] = items[i];
             }
         }
         int removedSize = itemsLen + offsets[itemsLen - 1];
