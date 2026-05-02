@@ -38,11 +38,8 @@ public class Utils2 {
             if (!endSep && (notFirst || !thread.file.endsWith(sepStr)))
                 builder.append(separator);
             notFirst = true;
-            Object name = itemPath.get(i).name;
-            if (name instanceof char[])
-                builder.append((char[]) name);
-            else
-                builder.append(name);
+            CharSequence name = itemPath.get(i).name;
+            builder.append(name);
             if (endSep)
                 builder.append(separator);
         }

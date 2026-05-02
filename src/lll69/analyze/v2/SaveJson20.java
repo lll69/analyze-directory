@@ -36,7 +36,7 @@ public class SaveJson20 {
         for (FileItem item : items) {
             writer.beginObject();
             writer.name("f").value(item.flags);
-            writer.name("n").value(StringCache.getOrNew(item.name));
+            writer.name("n").value(String.valueOf(item.name));
             writer.name("s").value(item.size);
             writer.name("d").value(item.depth);
             writer.name("p").value(item.parent);

@@ -42,9 +42,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
     public static final String BROWSE_FILE = "浏览文件";
     public static final String CHOOSE_DIR = "选择文件夹";
     public static final String CURRENT_DIR = ".";
-    private static final char[] CURRENT_DIR_CH = CURRENT_DIR.toCharArray();
     public static final String UP_DIR = "..";
-    private static final char[] UP_DIR_CH = UP_DIR.toCharArray();
     public static int DEFAULT_COLUMN_WIDTH = 100;
     public static int BIG_FILES_COUNT = 8192;
     public static int DEEP_FILES_COUNT = 8192;
@@ -279,7 +277,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                     if (e.getKeyCode() == KeyEvent.VK_BACK_SPACE) {
                         FileItem parent = Utils2.getParent(thread, showDir);
                         if (parent != null) {
-                            String selectedItemName = StringCache.get(showDir.name);
+                            String selectedItemName = String.valueOf(showDir.name);
                             showDir = parent;
                             updateTable(selectedItemName);
                         }
@@ -561,7 +559,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                     row = table.getRowSorter().convertRowIndexToModel(row);
                     if (row != -1) {
                         FileItem item = model.child.get(row);
-                        enable = CURRENT_DIR_CH != item.name && UP_DIR_CH != item.name;
+                        enable = !CURRENT_DIR.contentEquals(item.name) && !UP_DIR.contentEquals(item.name);
                         pathItem.setEnabled(enable);
                         pathItemAlternative.setEnabled(enable);
                         nameItem.setEnabled(enable);
@@ -572,7 +570,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                             permItem.setVisible(false);
                         }
                         exploreItem.setVisible(thread.separator == File.separatorChar && new File(Utils2.getPath(thread, item, false)).exists());
-                        openNewItem.setVisible((item.flags & FileItem.TYPE_MASK) == FileItem.DIR && CURRENT_DIR_CH != item.name && UP_DIR_CH != item.name);
+                        openNewItem.setVisible((item.flags & FileItem.TYPE_MASK) == FileItem.DIR && !CURRENT_DIR.contentEquals(item.name) && !UP_DIR.contentEquals(item.name));
                         pathItemAlternative.setVisible(thread.separator != File.separatorChar);
                     } else {
                         permItem.setVisible(false);
@@ -633,7 +631,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                         clip.setContents(new StringSelection(Utils2.getPath(thread, item, File.separatorChar, false)), null);
                         break;
                     case "name":
-                        clip.setContents(new StringSelection(StringCache.get(item.name)), null);
+                        clip.setContents(new StringSelection(String.valueOf(item.name)), null);
                         break;
                     case "permission":
                         clip.setContents(new StringSelection(Utils2.getPermissionString(item.flags)), null);
@@ -1189,10 +1187,10 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                         FileItem[] array;
                         array = list.toArray(EMPTY_FILE_ITEM);
                         for (FileItem item : array) {
-                            if (CURRENT_DIR_CH == item.name) {
+                            if (CURRENT_DIR.contentEquals(item.name)) {
                                 totalSize = item.size;
                                 hasSize = true;
-                            } else if (UP_DIR_CH != item.name) {
+                            } else if (!UP_DIR.contentEquals(item.name)) {
                                 if (!hasSize) {
                                     totalSize += item.size;
                                 }
@@ -1306,7 +1304,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
             oldRow = row = filesTable.getSelectedRow();
             if (row != -1) {
                 row = tableSorter.convertRowIndexToModel(row);
-                selectedItemName = StringCache.get(filesModel.child.get(row).name);
+                selectedItemName = String.valueOf(filesModel.child.get(row).name);
             }
         }
         filesModel.separator = thread.separator;
@@ -1318,7 +1316,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
         if (showDir.parent >= 0) {
             temp = new FileItem();
             FileItemGson.copy(temp, Utils2.getParent(thread, showDir));
-            temp.name = UP_DIR_CH;
+            temp.name = UP_DIR;
             filesModel.child.add(temp);
         }
 
@@ -1337,7 +1335,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
         filesTable.tableChanged(filesEvent);
         if (selectedItemName != null) {
             for (row = filesModel.child.size() - 1; row >= 0; row--) {
-                if (selectedItemName.equals(StringCache.get(filesModel.child.get(row).name))) break;
+                if (selectedItemName.equals(String.valueOf(filesModel.child.get(row).name))) break;
             }
             if (row != -1) {
                 row = tableSorter.convertRowIndexToView(row);
@@ -1590,12 +1588,12 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
         if (row == -1) return;
         FileItem item = filesModel.child.get(tableSorter.convertRowIndexToModel(row));
         if ((item.flags & FileItem.TYPE_MASK) == FileItem.DIR) {
-            if (CURRENT_DIR_CH == item.name) {
+            if (CURRENT_DIR.contentEquals(item.name)) {
                 new OpenFileThread(this, showDir, thread).start();
             } else {
                 String selectedItemName = "";
-                if (UP_DIR_CH == item.name) {
-                    selectedItemName = StringCache.get(showDir.name);
+                if (UP_DIR.contentEquals(item.name)) {
+                    selectedItemName = String.valueOf(showDir.name);
                     showDir = Utils2.getParent(thread, showDir);
                 } else {
                     showDir = item;
@@ -1697,7 +1695,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
     public void onItemClick(FileItem item, FileItem nextItem) {
         mainTab.setSelectedIndex(0);
         showDir = item;
-        updateTable(nextItem == null ? null : StringCache.get(nextItem.name));
+        updateTable(nextItem == null ? null : String.valueOf(nextItem.name));
         filesTable.requestFocus();
     }
 
@@ -1785,7 +1783,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                     }
                     break;
                 case 1:
-                    return StringCache.get(item.name) + (((item.flags & FileItem.TYPE_MASK) == FileItem.DIR) ? thread.separator : "");
+                    return String.valueOf(item.name) + (((item.flags & FileItem.TYPE_MASK) == FileItem.DIR) ? thread.separator : "");
                 case 2:
                     return item.size;
                 case 3:

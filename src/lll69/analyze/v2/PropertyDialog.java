@@ -31,7 +31,7 @@ public class PropertyDialog extends JDialog {
 
     public void initProperty(AnalyzeFrame frame, FileItem item, FileItem[] items) {
         StringBuilder builder = new StringBuilder();
-        builder.append("名称：\t").append(StringCache.get(item.name)).append('\n');
+        builder.append("名称：\t").append(item.name).append('\n');
         if ((item.flags & FileItem.TYPE_MASK) == FileItem.DIR) {
             builder.append("总大小：\t");
         } else {

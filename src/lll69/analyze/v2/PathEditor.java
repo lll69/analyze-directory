@@ -73,7 +73,7 @@ public class PathEditor extends JPanel implements ActionListener {
         }
         buttons.get(0).setText(firstText);
         for (int i = 1; i < segmentSize; i++) {
-            buttons.get(i).setText(StringCache.get(segments.get(i).name) + thread.separator);
+            buttons.get(i).setText(String.valueOf(segments.get(i).name) + thread.separator);
         }
 
         (pathCache = pathSegments).clear();
@@ -175,7 +175,7 @@ public class PathEditor extends JPanel implements ActionListener {
                         clip.setContents(new StringSelection(Utils2.getPath(thread, pathSegments.get(pathSegments.size() - 1), item, File.separatorChar, true, false)), null);
                         break;
                     case "name":
-                        clip.setContents(new StringSelection(StringCache.get(item.name)), null);
+                        clip.setContents(new StringSelection(String.valueOf(item.name)), null);
                         break;
                     case "permission":
                         clip.setContents(new StringSelection(Utils2.getPermissionString(item.flags)), null);

@@ -799,11 +799,11 @@ public class AnalyzeActivity2 extends AppCompatActivity implements Runnable, Vie
         public void onBindViewHolder(Holder holder, int position) {
             FileItem item = getItem(position);
             if ((item.flags & FileItem.TYPE_MASK) == FileItem.DIR) {
-                holder.text.setText((StringCache.get(item.name) + separator));
+                holder.text.setText((String.valueOf(item.name) + separator));
             } else {
-                holder.text.setText(StringCache.get(item.name));
+                holder.text.setText(String.valueOf(item.name));
             }
-            holder.summary.setText(Utils2.formatSize(item.size, 3, true));
+            holder.summary.setText(Utils2.formatSize(item.size, true));
         }
 
         public void setItemClickListener(OnItemClickListener listener) {

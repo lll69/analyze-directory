@@ -59,7 +59,7 @@ public class LsAnalyzer extends Thread {
                     } else {
                         int itemLen = items.size();
                         FileItem item = items.get(0);
-                        String itemName = StringCache.get(item.name);
+                        String itemName = String.valueOf(item.name);
                         if (!itemName.endsWith("/")) itemName += '/';
                         if (currentDir.startsWith(itemName)) {
                             currentDir = currentDir.substring(itemName.length());
@@ -75,7 +75,7 @@ public class LsAnalyzer extends Thread {
                             String firstPathSegment = slashIndex == -1 ? remainingPath : remainingPath.substring(0, slashIndex);
                             for (int i = index + 1; i < itemLen; i++) {
                                 FileItem childItem = items.get(i);
-                                itemName = StringCache.get(childItem.name);
+                                itemName = String.valueOf(childItem.name);
                                 if (firstPathSegment.equals(itemName)) {
                                     if (slashIndex == -1 || slashIndex == remainingLength - 1) {
                                         currentDirIndex = i;

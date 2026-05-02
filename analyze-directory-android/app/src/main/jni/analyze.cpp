@@ -1,4 +1,5 @@
 #include <iostream>
+#include <algorithm>
 #include <cstring>
 #include <vector>
 #include <queue>
@@ -45,7 +46,6 @@ int analyze(const char *path, std::vector<FileItem> &itemVec) {
     tempVec.push(t);
 
     char pathTemp[PATH_MAX + 1];
-    int pathOffset;
     pathTemp[0] = '\0';
 
     if (strcmp("/", path) == 0) do {
@@ -79,6 +79,7 @@ int analyze(const char *path, std::vector<FileItem> &itemVec) {
                 FileItem item = t.item;
                 while (item.parent != -1) {
                     itemVec[item.parent].size += t.item.size;
+                    itemVec[item.parent].lastModMillis = std::max(itemVec[item.parent].lastModMillis, t.item.lastModMillis);
                     item = itemVec[item.parent];
                 }
             }
@@ -116,6 +117,7 @@ int analyze(const char *path, std::vector<FileItem> &itemVec) {
                 FileItem item = t.item;
                 while (item.parent != -1) {
                     itemVec[item.parent].size += t.item.size;
+                    itemVec[item.parent].lastModMillis = std::max(itemVec[item.parent].lastModMillis, t.item.lastModMillis);
                     item = itemVec[item.parent];
                 }
             }
@@ -156,6 +158,8 @@ bool writeJson(FILE *outJson, const char *rootPath, std::vector<FileItem> &itemV
             writer.Int(item.parent);
             writer.Key("c");
             writer.Int(item.childCount);
+            writer.Key("m");
+            writer.Int64(item.lastModMillis);
             writer.EndObject();
         }
         writer.EndArray();

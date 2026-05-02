@@ -58,7 +58,7 @@ public class PropertyDialogAndroid extends AlertDialog {
         this.items = itemList;
         this.thread = thread;
         StringBuilder builder = new StringBuilder();
-        builder.append(nameString).append(StringCache.get(item.name)).append('\n');
+        builder.append(nameString).append(String.valueOf(item.name)).append('\n');
         builder.append(sizeString);
         builder.append(Utils2.formatSize(item.size, true)).append('\n');
         builder.append(typeString);

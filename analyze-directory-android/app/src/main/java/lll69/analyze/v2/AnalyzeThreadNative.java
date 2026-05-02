@@ -48,6 +48,11 @@ public class AnalyzeThreadNative extends Thread {
                 item.size = tempLongArr[i];
                 item.childCount = tempIntArr[i];
             }
+            analyzer.copyLastModifiedTimes(tempLongArr, start, minLen);
+            for (i = 0; i < minLen; i++) {
+                FileItem item = out.get(start + i);
+                item.lastModified = tempLongArr[i];
+            }
             start += minLen;
         }
     }

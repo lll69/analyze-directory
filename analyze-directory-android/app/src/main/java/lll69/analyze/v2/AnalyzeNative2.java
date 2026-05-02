@@ -4,9 +4,13 @@ import java.lang.annotation.Native;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import androidx.annotation.Keep;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.collection.LruCache;
 
 public class AnalyzeNative2 {
     private static final AtomicInteger lastId = new AtomicInteger();
+
     private static native void nativeInitClass();
 
     static {
@@ -14,13 +18,14 @@ public class AnalyzeNative2 {
         nativeInitClass();
     }
 
-    @Native
     @Keep
     public final int id;
     private String lastPath;
+    private final LruCache<NativeString, String> itemNameCache;
 
     public AnalyzeNative2() {
         id = lastId.getAndIncrement();
+        itemNameCache = new LruCache<>(256);
         nativeInit();
     }
 
@@ -60,9 +65,17 @@ public class AnalyzeNative2 {
      *
      * @param out      写入的项目
      * @param position 位置
-     * @return 项目名称，null为失败
+     * @return 项目名称
      */
     public native String getItemAt(FileItem out, int position) throws IndexOutOfBoundsException;
+
+    /**
+     * 获取指定位置项目名称
+     *
+     * @param position 位置
+     * @return 项目名称
+     */
+    public native String getItemNameAt(int position) throws IndexOutOfBoundsException;
 
     /**
      * 复制大小到数组的0位置
@@ -73,6 +86,16 @@ public class AnalyzeNative2 {
      * @return 是否成功
      */
     public native boolean copySizes(long[] out, int startPos, int len) throws IndexOutOfBoundsException;
+
+    /**
+     * 复制修改时间到数组的0位置
+     *
+     * @param out      写入数组
+     * @param startPos 复制开始位置
+     * @param len      长度
+     * @return 是否成功
+     */
+    public native boolean copyLastModifiedTimes(long[] out, int startPos, int len) throws IndexOutOfBoundsException;
 
     /**
      * 复制子项目数量到数组的0位置
@@ -117,5 +140,57 @@ public class AnalyzeNative2 {
     protected void finalize() throws Throwable {
         nativeFinalize();
         super.finalize();
+    }
+
+    @Keep
+    private CharSequence createNativeString(int itemIndex) {
+        return new NativeString(itemIndex);
+    }
+
+    String getCachedItemName(NativeString string) {
+        String name = itemNameCache.get(string);
+        if (name == null) {
+            name = getItemNameAt(string.itemIndex);
+            itemNameCache.put(string, name);
+        }
+        return name;
+    }
+
+    private class NativeString implements CharSequence {
+        final int itemIndex;
+
+        NativeString(int itemIndex) {
+            this.itemIndex = itemIndex;
+        }
+
+        @Override
+        public int length() {
+            return toString().length();
+        }
+
+        @Override
+        public char charAt(int index) {
+            return toString().charAt(index);
+        }
+
+        @Override
+        public CharSequence subSequence(int start, int end) {
+            return toString().subSequence(start, end);
+        }
+
+        @Override
+        public String toString() {
+            return getCachedItemName(this);
+        }
+
+        @Override
+        public int hashCode() {
+            return itemIndex;
+        }
+
+        @Override
+        public boolean equals(Object obj) {
+            return obj == this || (obj instanceof NativeString && ((NativeString) obj).itemIndex == itemIndex);
+        }
     }
 }

@@ -8,9 +8,9 @@
 std::map<int, std::vector<FileItem>> map;
 
 jfieldID hashId;
-jclass itemClass, oobClass, npeClass;
+jclass itemClass, native2Class, oobClass, npeClass;
 jfieldID itemFlagsId, itemSizeId, itemDepthId, itemParentId, itemChildId, itemNameId, itemLastModId;
-jmethodID itemNewId;
+jmethodID itemNewId, itemCreateNativeStringId;
 
 void nullThrow(JNIEnv *env, const char *name) {
     char info[NAME_MAX];
@@ -32,17 +32,20 @@ void largeThrow(JNIEnv *env, const char *name, int size, int req) {
 
 extern "C" JNIEXPORT void JNICALL
 Java_lll69_analyze_v2_AnalyzeNative2_nativeInitClass(JNIEnv *env, jclass clazz) {
-    hashId = env->GetFieldID((jclass) (env->NewGlobalRef(clazz)), "id", "I");
+    native2Class = (jclass) (env->NewGlobalRef(clazz));
+    hashId = env->GetFieldID(native2Class, "id", "I");
     oobClass = (jclass) (env->NewGlobalRef(env->FindClass("java/lang/IndexOutOfBoundsException")));
     npeClass = (jclass) (env->NewGlobalRef(env->FindClass("java/lang/NullPointerException")));
     itemClass = (jclass) (env->NewGlobalRef(env->FindClass("lll69/analyze/v2/FileItem")));
     itemNewId = env->GetMethodID(itemClass, "<init>", "()V");
+    itemCreateNativeStringId = env->GetMethodID(native2Class, "createNativeString",
+                                                "(I)Ljava/lang/CharSequence;");
     itemFlagsId = env->GetFieldID(itemClass, "flags", "I");
     itemSizeId = env->GetFieldID(itemClass, "size", "J");
     itemDepthId = env->GetFieldID(itemClass, "depth", "S");
     itemParentId = env->GetFieldID(itemClass, "parent", "I");
     itemChildId = env->GetFieldID(itemClass, "childCount", "I");
-    itemNameId = env->GetFieldID(itemClass, "name", "Ljava/lang/Object;");
+    itemNameId = env->GetFieldID(itemClass, "name", "Ljava/lang/CharSequence;");
     itemLastModId = env->GetFieldID(itemClass, "lastModified", "J");
 }
 
@@ -110,9 +113,21 @@ Java_lll69_analyze_v2_AnalyzeNative2_getItemAt(JNIEnv *env, jobject thiz, jobjec
     return env->NewStringUTF(item.name);
 }
 
+extern "C" JNIEXPORT jstring JNICALL
+Java_lll69_analyze_v2_AnalyzeNative2_getItemNameAt(JNIEnv *env, jobject thiz, jint position) {
+    std::vector<FileItem> &itemVec = map[env->GetIntField(thiz, hashId)];
+    int sizeVec = itemVec.size();
+    if (position < 0 || position >= sizeVec) {
+        oobThrow(env, position, sizeVec);
+        return NULL;
+    }
+    FileItem &item = itemVec[position];
+    return env->NewStringUTF(item.name);
+}
+
 extern "C" JNIEXPORT jboolean JNICALL
 Java_lll69_analyze_v2_AnalyzeNative2_copySizes(JNIEnv *env, jobject thiz, jlongArray out,
-                                              jint startPos, jint len) {
+                                               jint startPos, jint len) {
     if (out == NULL) {
         nullThrow(env, "out");
         return JNI_FALSE;
@@ -143,8 +158,41 @@ Java_lll69_analyze_v2_AnalyzeNative2_copySizes(JNIEnv *env, jobject thiz, jlongA
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
+Java_lll69_analyze_v2_AnalyzeNative2_copyLastModifiedTimes(JNIEnv *env, jobject thiz,
+                                                           jlongArray out,
+                                                           jint startPos, jint len) {
+    if (out == NULL) {
+        nullThrow(env, "out");
+        return JNI_FALSE;
+    }
+    std::vector<FileItem> &itemVec = map[env->GetIntField(thiz, hashId)];
+    int sizeVec = itemVec.size();
+    int lenTmp;
+    if (startPos < 0 || startPos >= sizeVec) {
+        oobThrow(env, startPos, sizeVec);
+        return JNI_FALSE;
+    } else if (len == 0) {
+        return JNI_TRUE;
+    } else if (len < 0 || (startPos + len) > sizeVec) {
+        oobThrow(env, startPos + len, sizeVec);
+        return JNI_FALSE;
+    } else if ((lenTmp = env->GetArrayLength(out)) < len) {
+        largeThrow(env, "out", lenTmp, len);
+        return JNI_FALSE;
+    }
+    jlong *sizeArr = new jlong[len];
+    for (int i = startPos, j = 0; j < len; i++, j++) {
+        FileItem &item = itemVec[i];
+        sizeArr[j] = item.lastModMillis;
+    }
+    env->SetLongArrayRegion(out, 0, len, sizeArr);
+    delete[] sizeArr;
+    return JNI_TRUE;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
 Java_lll69_analyze_v2_AnalyzeNative2_copyChildCounts(JNIEnv *env, jobject thiz, jintArray out,
-                                              jint startPos, jint len) {
+                                                     jint startPos, jint len) {
     if (out == NULL) {
         nullThrow(env, "out");
         return JNI_FALSE;
@@ -201,7 +249,7 @@ Java_lll69_analyze_v2_AnalyzeNative2_copyItems(JNIEnv *env, jobject thiz, jobjec
         jobject jItem = env->NewObject(itemClass, itemNewId);
         writeItem(env, item, jItem);
         env->SetObjectArrayElement(out, j, jItem);
-        jstring jName = env->NewStringUTF(item.name);
+        jobject jName = env->CallObjectMethod(thiz, itemCreateNativeStringId, (jint) i);
         env->SetObjectField(jItem, itemNameId, jName);
         env->DeleteLocalRef(jName);
         env->DeleteLocalRef(jItem);
@@ -230,6 +278,6 @@ Java_lll69_analyze_v2_AnalyzeNative2_nativeFinalize(JNIEnv *env, jobject thiz) {
 extern "C"
 JNIEXPORT jstring JNICALL
 Java_lll69_analyze_v2_AnalyzeNative2_strError(JNIEnv *env, jclass, jint err) {
-    char* str = strerror(err);
+    char *str = strerror(err);
     return str == NULL ? NULL : env->NewStringUTF(str);
 }

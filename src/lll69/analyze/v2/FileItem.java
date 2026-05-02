@@ -23,7 +23,7 @@ public class FileItem {
 
     public int flags;
 
-    public Object name;
+    public CharSequence name;
 
     public long size;
     public short depth;

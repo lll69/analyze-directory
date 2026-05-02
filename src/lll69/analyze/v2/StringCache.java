@@ -1,46 +1,21 @@
 package lll69.analyze.v2;
 
+import lll69.analyze.androidx.collection.LruCacheX;
+
 import java.util.HashMap;
 import java.util.Locale;
 
 public class StringCache {
     private static final boolean ENABLE_INTERN = false;
     private static final boolean ENABLE_INTERN_MAP = false;
-    private static final HashMap<char[], String> cache = new HashMap<>();
-    private static final HashMap<char[], String> lowCache = new HashMap<>();
-    private static final HashMap<String, String> lowStringCache = new HashMap<>();
+    private static final LruCacheX<String, String> lowStringCache = new LruCacheX<>(256);
     private static final HashMap<String, String> internCache = ENABLE_INTERN_MAP ? new HashMap<>() : null;
 
     public static void clear() {
-        cache.clear();
-        lowCache.clear();
-        lowStringCache.clear();
-        StringUtils.strMap.clear();
+        lowStringCache.evictAll();
         if (ENABLE_INTERN_MAP) {
             internCache.clear();
         }
-    }
-
-    public static String get(Object obj) {
-        return obj instanceof char[] ? get((char[]) obj) : String.valueOf(obj);
-    }
-
-    public static String get(char[] ch) {
-        String result = cache.get(ch);
-        if (result == null)
-            result = put(ch);
-        return result;
-    }
-
-    public static String getOrNew(Object obj) {
-        return obj instanceof char[] ? getOrNew((char[]) obj) : String.valueOf(obj);
-    }
-
-    public static String getOrNew(char[] ch) {
-        String result = cache.get(ch);
-        if (result == null)
-            result = String.valueOf(ch);
-        return result;
     }
 
     public static String getLow(String str) {
@@ -55,33 +30,8 @@ public class StringCache {
         return result;
     }
 
-    public static String getLow(Object obj) {
-        return obj instanceof char[] ? getLow((char[]) obj) : getLow(String.valueOf(obj));
-    }
-
-    public static String getLow(char[] ch) {
-        String result = lowCache.get(ch);
-        if (result == null)
-            result = putLow(ch);
-        return result;
-    }
-
-    public static String put(char[] ch) {
-        String result = String.valueOf(ch);
-        cache.put(ch, result);
-        return result;
-    }
-
-    public static char[] put(String str) {
-        char[] result = StringUtils.toCharArray(str);
-        cache.put(result, str);
-        return result;
-    }
-
-    public static String putLow(char[] ch) {
-        String result = put(ch).toLowerCase(Locale.ENGLISH);
-        lowCache.put(ch, result);
-        return result;
+    public static String getLow(CharSequence obj) {
+        return getLow(String.valueOf(obj));
     }
 
     public static String intern(String str) {

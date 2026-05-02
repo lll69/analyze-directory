@@ -20,7 +20,7 @@ public class FileItemGson {
 
     public static void copyFrom(FileItemGson to, FileItem item) {
         to.flags = item.flags;
-        to.name = StringCache.get(item.name);
+        to.name = String.valueOf(item.name);
         to.size = item.size;
         to.depth = item.depth;
         to.parent = item.parent;

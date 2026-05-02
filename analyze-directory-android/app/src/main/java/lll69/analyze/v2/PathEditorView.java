@@ -82,7 +82,7 @@ public class PathEditorView extends LinearLayout implements View.OnClickListener
         }
         buttons.get(0).setText(firstText);
         for (int i = 1; i < segmentSize; i++) {
-            buttons.get(i).setText((StringCache.get(segments.get(i).name) + separator));
+            buttons.get(i).setText((String.valueOf(segments.get(i).name) + separator));
         }
 
         (pathCache = pathSegments).clear();
