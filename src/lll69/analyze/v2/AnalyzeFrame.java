@@ -53,7 +53,6 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
     public static final String[] columnNamesTimeSegment = new String[]{"开始", "结束", "大小", "文件数"};
     public static final FileItem[] EMPTY_FILE_ITEM = new FileItem[0];
     public static final Comparator<FileItem> COMPARATOR = ((o1, o2) -> Long.compare(o1.size, o2.size));
-    public static final Comparator<FileItem> COMPARATOR_REVERSE = ((o1, o2) -> Long.compare(o2.size, o1.size));
     public static final Comparator<Long> COMPARATOR_LONG = ((o1, o2) -> Long.compare(o1, o2));
 
     private final ThreadPoolExecutor searchFilesExecutor = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MICROSECONDS, new SynchronousQueue<>(), new ThreadPoolExecutor.DiscardPolicy());
@@ -61,7 +60,6 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
     private final Runnable searchFilesRunnable = this::updateSearchFiles;
     private final TimeSegmentAnalyzer timeSegmentAnalyzer;
     private long scrollToTimeSegment;
-    private int bigFilesProgress = -1, bigFilesTotal, searchFilesProgress = -1, searchFilesTotal;
     static final ArrayList<AWTEventListener> awtListeners = new ArrayList<>();
     final ArrayList<PropertyDialog> propertyDialogs = new ArrayList<>();
     final DateFormat dateFormat, dateTimeFormat;
@@ -1211,29 +1209,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                     update();
                 }
                 if (finished) {
-                    switch (mainTab.getSelectedIndex()) {
-                        case 1:
-                            if (bigFilesProgress < 0) {
-                                progress.setVisible(false);
-                            } else {
-                                progress.setMaximum(bigFilesTotal);
-                                progress.setValue(bigFilesProgress);
-                                progress.setVisible(true);
-                            }
-                            break;
-                        case 3:
-                            if (searchFilesProgress < 0) {
-                                progress.setVisible(false);
-                            } else {
-                                progress.setMaximum(searchFilesTotal);
-                                progress.setValue(searchFilesProgress);
-                                progress.setVisible(true);
-                            }
-                            break;
-                        default:
-                            progress.setVisible(false);
-                            break;
-                    }
+                    progress.setVisible(false);
                 }
             } else {
                 progressLabel.setText(String.format("当前第%1$d层(%2$d/%3$d个文件夹) 当前文件夹(%5$d/%6$d) %4$s", thread.currentDepth, thread.cdCurrent.get(),
@@ -1555,7 +1531,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
             int oldRow = table.getSelectedRow();
             if (oldRow != -1) {
                 int row = e.convertPreviousRowIndexToModel(oldRow);
-                if (row != -1) {
+                if (row != -1 && row < table.getRowCount()) {
                     row = e.getSource().convertRowIndexToView(row);
                     if (row != oldRow) {
                         table.scrollRectToVisible(table.getCellRect(row, 1, true));
