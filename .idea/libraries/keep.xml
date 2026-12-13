@@ -1,0 +1,9 @@
+<component name="libraryTable">
+  <library name="keep">
+    <CLASSES>
+      <root url="jar://$PROJECT_DIR$/keep.jar!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES />
+  </library>
+</component>

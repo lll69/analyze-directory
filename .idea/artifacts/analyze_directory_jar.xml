@@ -1,0 +1,9 @@
+<component name="ArtifactManager">
+  <artifact type="jar" build-on-make="true" name="analyze-directory:jar">
+    <output-path>$PROJECT_DIR$/out/artifacts/analyze_directory_jar</output-path>
+    <root id="archive" name="analyze-directory.jar">
+      <element id="module-output" name="analyze-directory" />
+      <element id="extracted-dir" path="$PROJECT_DIR$/gson-2.9.1.jar" path-in-jar="/" />
+    </root>
+  </artifact>
+</component>
