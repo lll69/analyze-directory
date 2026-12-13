@@ -47,7 +47,7 @@ public class SettingsWindow2 extends JDialog {
         fontScalePanel.add(fontScaleField = new JFormattedTextField(NumberFormat.getPercentInstance(Locale.ROOT)));
         fontScalePanel.add(fontScaleApplyButton = new JButton("应用"), BorderLayout.EAST);
         fontScaleField.setValue(FontScale.scale);
-        fontScaleApplyButton.addActionListener(e -> {
+        ActionListener fontScaleListener = e -> {
             float newScale;
             try {
                 fontScaleField.commitEdit();
@@ -60,7 +60,9 @@ public class SettingsWindow2 extends JDialog {
                 FontScale.applyScale();
                 updateAllWindows();
             }
-        });
+        };
+        fontScaleField.addActionListener(fontScaleListener);
+        fontScaleApplyButton.addActionListener(fontScaleListener);
         fontScalePanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, fontScalePanel.getPreferredSize().height));
         box.add(explorerPanel = new JPanel(new FlowLayout()));
         explorerPanel.setBorder(BorderFactory.createTitledBorder("资源管理器设置"));
