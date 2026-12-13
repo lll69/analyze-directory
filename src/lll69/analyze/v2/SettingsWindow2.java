@@ -17,7 +17,7 @@ import java.util.Locale;
 public class SettingsWindow2 extends JDialog {
     LookAndFeel prev;
     final Box box;
-    final JPanel themeSettingPanel;
+    final Box themeSettingPanel;
     final JPanel themePanel;
     final JPanel explorerPanel;
     final JCheckBox changeTheme;
@@ -31,9 +31,9 @@ public class SettingsWindow2 extends JDialog {
         super(owner, "设置", true);
         setSize(400, 800);
         setLocationRelativeTo(null);
-        add(box = new Box(BoxLayout.Y_AXIS), BorderLayout.NORTH);
+        add(box = new Box(BoxLayout.Y_AXIS));
         prev = UIManager.getLookAndFeel();
-        box.add(themeSettingPanel = new JPanel(new BorderLayout()));
+        box.add(themeSettingPanel = new Box(BoxLayout.Y_AXIS));
         themeSettingPanel.setBorder(BorderFactory.createTitledBorder("主题"));
         themeSettingPanel.add(themePanel = new JPanel(new WrapLayout()), BorderLayout.NORTH);
         addThemeButtons();
@@ -61,6 +61,7 @@ public class SettingsWindow2 extends JDialog {
                 updateAllWindows();
             }
         });
+        fontScalePanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, fontScalePanel.getPreferredSize().height));
         box.add(explorerPanel = new JPanel(new FlowLayout()));
         explorerPanel.setBorder(BorderFactory.createTitledBorder("资源管理器设置"));
     }
