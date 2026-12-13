@@ -2,8 +2,8 @@ package lll69.analyze.v2;
 
 import com.google.gson.Gson;
 import lll69.analyze.tools.FileEquality;
+import lll69.analyze.ui.FontScale;
 import lll69.analyze.v1.AnalyzeWindow;
-import lll69.analyze.v1.SettingsWindow;
 import lll69.analyze.v1.view.LoadWindow;
 
 import javax.swing.Timer;
@@ -236,7 +236,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
             menu.add(item);
             item = new JMenuItem("设置");
             item.addActionListener(e -> {
-                new SettingsWindow(this).setVisible(true);
+                new SettingsWindow2(this).setVisible(true);
                 SwingUtilities.updateComponentTreeUI(this);
             });
             menu.add(item);
@@ -1648,6 +1648,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
             } else {
                 UIManager.setLookAndFeel(lookAndFeel.toString());
             }
+            FontScale.applyScale();
         } catch (Throwable e) {
             e.printStackTrace();
         }

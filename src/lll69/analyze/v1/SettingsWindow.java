@@ -11,6 +11,7 @@ import javax.swing.*;
 import lll69.analyze.v2.AnalyzeFrame;
 import lll69.analyze.v2.Utils2;
 
+@Deprecated
 public class SettingsWindow extends JDialog {
     LookAndFeel prev;
     final Box box;

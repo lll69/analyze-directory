@@ -28,7 +28,9 @@ import java.io.FileNotFoundException;
 
 import javax.swing.*;
 
+import lll69.analyze.ui.FontScale;
 import lll69.analyze.v1.view.LoadWindow;
+import lll69.analyze.v2.SettingsWindow2;
 
 public class AnalyzeWindow extends JFrame implements WindowListener {
     AnalyzeThread thread;
@@ -108,7 +110,7 @@ public class AnalyzeWindow extends JFrame implements WindowListener {
             }
         });
         settings.addActionListener(e -> {
-            Window window = new SettingsWindow(this);
+            Window window = new SettingsWindow2(this);
             window.setLocationRelativeTo(null);
             window.show();
             SwingUtilities.updateComponentTreeUI(this);
@@ -209,6 +211,7 @@ public class AnalyzeWindow extends JFrame implements WindowListener {
             } else {
                 UIManager.setLookAndFeel(lookAndFeel.toString());
             }
+            FontScale.applyScale();
         } catch (Throwable e) {
             e.printStackTrace();
         }
