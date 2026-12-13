@@ -3,6 +3,7 @@ package lll69.analyze.v2;
 import com.google.gson.Gson;
 import lll69.analyze.tools.FileEquality;
 import lll69.analyze.ui.FontScale;
+import lll69.analyze.ui.FontScaleListener;
 import lll69.analyze.v1.AnalyzeWindow;
 import lll69.analyze.v1.view.LoadWindow;
 
@@ -37,7 +38,7 @@ import static lll69.analyze.v1.Utils.VERSION;
 import static lll69.analyze.v2.FileItemGson.*;
 import static lll69.analyze.v2.Utils2.MAX_JSON_VERSION;
 
-public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListener {
+public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListener, TimeSegmentAnalyzer.Callback {
     public static final String TITLE = "分析文件夹";
     public static final String BROWSE_FILE = "浏览文件";
     public static final String CHOOSE_DIR = "选择文件夹";
@@ -57,7 +58,10 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
 
     private final ThreadPoolExecutor searchFilesExecutor = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MICROSECONDS, new SynchronousQueue<>(), new ThreadPoolExecutor.DiscardPolicy());
     private final ThreadPoolExecutor timeSegmentAnalyzeExecutor = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MICROSECONDS, new SynchronousQueue<>(), new ThreadPoolExecutor.DiscardPolicy());
+    private final ThreadPoolExecutor timeSegmentFileExecutor = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MICROSECONDS, new SynchronousQueue<>(), new ThreadPoolExecutor.DiscardPolicy());
     private final Runnable searchFilesRunnable = this::updateSearchFiles;
+    private final Runnable timeSegmentFileRunnable = this::updateTimeSegmentFiles;
+    private final ArrayList<TimeSegmentAnalyzer.TimeSegmentStatItem> timeSegmentItems;
     private final TimeSegmentAnalyzer timeSegmentAnalyzer;
     private long scrollToTimeSegment;
     static final ArrayList<AWTEventListener> awtListeners = new ArrayList<>();
@@ -73,8 +77,8 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
     final JTextField filesPath, searchField;
     final JButton searchButton;
     final JComboBox<String> timeSegmentCombo;
-    final JTable filesTable, bigFilesTable, deepFilesTable, searchTable, timeSegmentTable;
-    final TableModelEvent filesEvent, bigFilesEvent, deepFilesEvent, searchEvent, timeSegmentEvent;
+    final JTable filesTable, bigFilesTable, deepFilesTable, searchTable, timeSegmentTable, timeSegmentFilesTable;
+    final TableModelEvent filesEvent, bigFilesEvent, deepFilesEvent, searchEvent, timeSegmentEvent, timeSegmentFilesEvent;
     final JPanel bottomPanel;
     final JLabel progressLabel;
     final JProgressBar progress;
@@ -84,9 +88,11 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
     AnalyzeThread thread;
 
     FileItem showDir;
-    final TableModel filesModel, bigFilesModel, deepFilesModel, searchModel;
+    TimeSegmentAnalyzer.TimeSegmentStatItem showTimeSegment;
+
+    final TableModel filesModel, bigFilesModel, deepFilesModel, searchModel, timeSegmentFilesModel;
     final TimeSegmentTableModel timeSegmentModel;
-    final Sorter tableSorter, bigFilesSorter, deepFilesSorter, searchSorter;
+    final Sorter tableSorter, bigFilesSorter, deepFilesSorter, searchSorter, timeSegmentFilesSorter;
     final TimeSegmentSorter timeSegmentSorter;
     volatile boolean disposed = false;
     boolean finished = false;
@@ -344,6 +350,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
             timeSegmentAnalyzer = new TimeSegmentAnalyzer(this);
             panel = new JPanel(new BorderLayout());
             timeSegmentModel = new TimeSegmentTableModel();
+            this.timeSegmentItems = this.timeSegmentModel.child;
             timeSegmentEvent = new TableModelEvent(searchModel);
             timeSegmentSorter = new TimeSegmentSorter(timeSegmentModel);
             timeSegmentSorter.setSortKeys(Collections.singletonList(new RowSorter.SortKey(2, SortOrder.DESCENDING)));
@@ -366,6 +373,22 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
             });
             addMouseAndKeyListener(timeSegmentTable, this::onTimeSegmentTableClick);
 
+            this.timeSegmentFilesModel = new TableModel();
+            this.timeSegmentFilesEvent = new TableModelEvent(this.timeSegmentFilesModel);
+            this.timeSegmentFilesSorter = new Sorter(this.timeSegmentFilesModel);
+            this.timeSegmentFilesSorter.setSortKeys(Collections.singletonList(new RowSorter.SortKey(2, SortOrder.DESCENDING)));
+            this.timeSegmentFilesTable = new JTable(this.timeSegmentFilesModel);
+            this.timeSegmentFilesTable.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+            this.timeSegmentFilesTable.setRowSorter(this.timeSegmentFilesSorter);
+            this.timeSegmentFilesTable.setShowGrid(false);
+            this.timeSegmentFilesTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+            setColumnWidths(this.timeSegmentFilesTable, DEFAULT_COLUMN_WIDTH);
+            this.mainTab.addTab("时间段文件", new JScrollPane(this.timeSegmentFilesTable));
+            this.mainTab.setEnabledAt(5, false);
+            addMouseAndKeyListener(this.timeSegmentFilesTable, () -> {
+                onTableClick(this.timeSegmentFilesTable, this.timeSegmentFilesModel, this.timeSegmentFilesSorter);
+            });
+            generateCopyPathMenu(this.timeSegmentFilesTable, this.timeSegmentFilesTable, this.timeSegmentFilesModel);
 
             //mainTab.setSelectedIndex(3);
             mainTab.addChangeListener(new ChangeListener() {
@@ -375,8 +398,11 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                     switch (selectedIndex) {
                         case 1:
                         case 2:
+                        case 4:
+                        case 5:
                             viewMenu.setVisible(false);
                             break;
+                        case 3:
                         default:
                             viewMenu.setVisible(true);
                             break;
@@ -1238,7 +1264,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
     }
 
     void update() {
-        if (thread != null) {
+        if (thread != null && this.thread.items != null) {
             FileItem[] items = null;
             switch (mainTab.getSelectedIndex()) {
                 case 0:
@@ -1258,6 +1284,9 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                     break;
                 case 4:
                     updateTimeSegmentAsync();
+                    break;
+                case 5:
+                    this.timeSegmentFileExecutor.execute(this.timeSegmentFileRunnable);
                     break;
             }
             if (items == null) {
@@ -1492,17 +1521,27 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
     }
 
     void setTimeSegmentParams() {
-        timeSegmentAnalyzer.segment = timeSegmentCombo.getSelectedIndex();
+        this.timeSegmentAnalyzer.setSegment(this.timeSegmentCombo.getSelectedIndex());
+        this.timeSegmentTable.clearSelection();
     }
 
     void updateTimeSegmentAsync() {
+        this.timeSegmentAnalyzer.setShowDir(this.showDir);
+        this.timeSegmentAnalyzer.setItemList(this.thread.items);
         timeSegmentAnalyzeExecutor.execute(timeSegmentAnalyzer);
     }
 
-    void timeSegmentUpdated(Collection<TimeSegmentStatItem> newList) {
+    @Override // lll69.analyze.v2.TimeSegmentAnalyzer.Callback
+    public void onTimeSegmentUpdated(Collection<TimeSegmentAnalyzer.TimeSegmentStatItem> newList) {
+        SwingUtilities.invokeLater(() -> {
+            timeSegmentUpdated(newList);
+        });
+    }
+
+    void timeSegmentUpdated(Collection<TimeSegmentAnalyzer.TimeSegmentStatItem> newList) {
         int row = timeSegmentTable.getSelectedRow(), oldRow = row;
         if (row != -1) row = timeSegmentSorter.convertRowIndexToModel(row);
-        ArrayList<AnalyzeFrame.TimeSegmentStatItem> itemList = timeSegmentModel.child;
+        ArrayList<TimeSegmentAnalyzer.TimeSegmentStatItem> itemList = this.timeSegmentItems;
         itemList.clear();
         itemList.addAll(newList);
         timeSegmentTable.tableChanged(timeSegmentEvent);
@@ -1524,6 +1563,51 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                 timeSegmentTable.scrollRectToVisible(timeSegmentTable.getCellRect(row, 1, true));
             }
         }
+    }
+
+    void updateTimeSegmentFiles() {
+        if (this.showTimeSegment == null) {
+            return;
+        }
+        long startTime = this.showTimeSegment.startDate;
+        long endTime = this.showTimeSegment.endDate;
+        FileItem showDir = this.showDir;
+        FileItem[] items = (FileItem[]) this.thread.items.toArray(EMPTY_FILE_ITEM);
+        ArrayList<FileItem> itemList = new ArrayList<>(showDir == null ? 0 : items.length);
+        int includeIndex = showDir == null ? -1 : ArrayUtil.indexOf(items, showDir);
+        if (showDir == null || showDir.parent < 0 || includeIndex < 0) {
+            for (FileItem item : items) {
+                long lastModified = item.lastModified;
+                if (lastModified != 0 && lastModified >= startTime && lastModified <= endTime && (item.flags & 3) == 0) {
+                    itemList.add(item);
+                }
+            }
+        } else {
+            int itemsLen = items.length;
+            boolean[] excluded = new boolean[itemsLen];
+            excluded[0] = true;
+            excluded[includeIndex] = false;
+            for (int i = 1; i < itemsLen; i++) {
+                if (i != includeIndex && excluded[items[i].parent]) {
+                    excluded[i] = true;
+                }
+            }
+            excluded[includeIndex] = true;
+            for (int i2 = 0; i2 < itemsLen; i2++) {
+                if (!excluded[i2]) {
+                    FileItem item2 = items[i2];
+                    long lastModified2 = item2.lastModified;
+                    if (lastModified2 != 0 && lastModified2 >= startTime && lastModified2 <= endTime && (item2.flags & 3) == 0) {
+                        itemList.add(item2);
+                    }
+                }
+            }
+        }
+        SwingUtilities.invokeLater(() -> {
+            this.timeSegmentFilesModel.child = itemList;
+            this.timeSegmentFilesModel.separator = this.thread.separator;
+            this.timeSegmentFilesTable.tableChanged(this.timeSegmentFilesEvent);
+        });
     }
 
     void scrollItemIntoView(JTable table, RowSorterEvent e) {
@@ -1605,7 +1689,14 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
     void onTimeSegmentTableClick() {
         int row = timeSegmentTable.getSelectedRow();
         if (row == -1) return;
-        TimeSegmentStatItem item = timeSegmentModel.child.get(timeSegmentSorter.convertRowIndexToModel(row));
+        TimeSegmentAnalyzer.TimeSegmentStatItem item = this.timeSegmentItems.get(this.timeSegmentSorter.convertRowIndexToModel(row));
+        this.showTimeSegment = item;
+        this.mainTab.setEnabledAt(5, true);
+        String startString = formatDate(item.startDate);
+        String endString = formatDate(item.endDate);
+        this.mainTab.setTitleAt(5, (!startString.equals(endString) ? startString + '~' + endString : startString) + " 文件");
+        this.mainTab.setSelectedIndex(5);
+        update();
     }
 
     void pauseOrResume() {
@@ -1639,6 +1730,8 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
 
     void stopExecutors() {
         searchFilesExecutor.shutdownNow();
+        timeSegmentAnalyzeExecutor.shutdownNow();
+        timeSegmentFileExecutor.shutdownNow();
     }
 
     public static void setLookAndFeel(Object lookAndFeel) {
@@ -1785,7 +1878,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
     }
 
     class TimeSegmentTableModel extends AbstractTableModel {
-        ArrayList<TimeSegmentStatItem> child = new ArrayList<>();
+        ArrayList<TimeSegmentAnalyzer.TimeSegmentStatItem> child = new ArrayList<>();
 
         @Override
         public int getRowCount() {
@@ -1803,7 +1896,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
         }
 
         public Object getValueStrAt(int rowIndex, int columnIndex) {
-            TimeSegmentStatItem item = child.get(rowIndex);
+            TimeSegmentAnalyzer.TimeSegmentStatItem item = child.get(rowIndex);
             switch (columnIndex) {
                 case 0:
                     return formatDate(item.startDate);
@@ -1816,7 +1909,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
         }
 
         public Object getValueObjAt(int rowIndex, int columnIndex) {
-            TimeSegmentStatItem item = child.get(rowIndex);
+            TimeSegmentAnalyzer.TimeSegmentStatItem item = child.get(rowIndex);
             switch (columnIndex) {
                 case 0:
                     return item.startDate;

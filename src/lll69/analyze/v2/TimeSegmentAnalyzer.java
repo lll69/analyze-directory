@@ -14,13 +14,26 @@ public class TimeSegmentAnalyzer implements Runnable {
     public static final int SEGMENT_3MONTH = 4;
     public static final int SEGMENT_6MONTH = 5;
     public static final int SEGMENT_YEAR = 6;
-
-    final AnalyzeFrame frame;
+    final Callback callback;
     final Calendar calendar = Calendar.getInstance();
     int segment = SEGMENT_DAY;
+    private FileItem showDir;
+    private Collection<FileItem> itemList;
 
-    public TimeSegmentAnalyzer(AnalyzeFrame frame) {
-        this.frame = frame;
+    public TimeSegmentAnalyzer(Callback callback) {
+        this.callback = callback;
+    }
+
+    public void setSegment(int segment) {
+        this.segment = segment;
+    }
+
+    public void setShowDir(FileItem showDir) {
+        this.showDir = showDir;
+    }
+
+    public void setItemList(Collection<FileItem> itemList) {
+        this.itemList = itemList;
     }
 
     private long mapTime(long time, boolean isEnd) {
@@ -74,11 +87,11 @@ public class TimeSegmentAnalyzer implements Runnable {
 
     @Override
     public void run() {
-        if (frame.thread == null) return;
-        FileItem showDir = frame.showDir;
-        FileItem[] items = frame.thread.items.toArray(AnalyzeFrame.EMPTY_FILE_ITEM);
+        if (this.itemList == null) return;
+        FileItem showDir = this.showDir;
+        FileItem[] items = (FileItem[]) this.itemList.toArray(AnalyzeFrame.EMPTY_FILE_ITEM);
         int includeIndex = showDir == null ? -1 : ArrayUtil.indexOf(items, showDir);
-        HashMap<Long, AnalyzeFrame.TimeSegmentStatItem> countMap = new HashMap<>();
+        HashMap<Long, TimeSegmentStatItem> countMap = new HashMap<>();
 
         if (showDir == null || showDir.parent < 0 || includeIndex < 0) {
             for (FileItem item : items) {
@@ -101,16 +114,16 @@ public class TimeSegmentAnalyzer implements Runnable {
                 }
             }
         }
-        SwingUtilities.invokeLater(() -> frame.timeSegmentUpdated(countMap.values()));
+        this.callback.onTimeSegmentUpdated(countMap.values());
     }
 
-    private void addItemToMap(Map<Long, AnalyzeFrame.TimeSegmentStatItem> countMap, FileItem item) {
+    private void addItemToMap(Map<Long, TimeSegmentStatItem> countMap, FileItem item) {
         if ((item.flags & FileItem.TYPE_MASK) == FileItem.FILE && item.lastModified != 0) {
             long lastModified = item.lastModified;
             Long startTime = mapTime(lastModified, false);
-            AnalyzeFrame.TimeSegmentStatItem count = countMap.get(startTime);
+            TimeSegmentStatItem count = countMap.get(startTime);
             if (count == null) {
-                count = new AnalyzeFrame.TimeSegmentStatItem();
+                count = new TimeSegmentStatItem();
                 count.startDate = startTime;
                 count.endDate = mapTime(lastModified, true);
                 countMap.put(startTime, count);
@@ -118,5 +131,18 @@ public class TimeSegmentAnalyzer implements Runnable {
             count.childCount++;
             count.size += item.size;
         }
+    }
+
+    /* JADX INFO: loaded from: analyze-directory-with-time-segment.jar:lll69/analyze/v2/TimeSegmentAnalyzer$Callback.class */
+    public interface Callback {
+        void onTimeSegmentUpdated(Collection<TimeSegmentStatItem> collection);
+    }
+
+    /* JADX INFO: loaded from: analyze-directory-with-time-segment.jar:lll69/analyze/v2/TimeSegmentAnalyzer$TimeSegmentStatItem.class */
+    public static class TimeSegmentStatItem {
+        long startDate;
+        long endDate;
+        long size;
+        int childCount;
     }
 }
