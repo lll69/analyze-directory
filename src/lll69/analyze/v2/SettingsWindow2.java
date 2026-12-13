@@ -1,6 +1,7 @@
 package lll69.analyze.v2;
 
 import lll69.analyze.ui.FontScale;
+import lll69.analyze.ui.FontScaleListener;
 import lll69.analyze.v1.Utils;
 import uk.co.timwise.wraplayout.WrapLayout;
 
@@ -72,6 +73,9 @@ public class SettingsWindow2 extends JDialog {
         SwingUtilities.updateComponentTreeUI(this);
         for (Window window : Window.getWindows()) {
             if (window != this) SwingUtilities.updateComponentTreeUI(window);
+            if (window instanceof FontScaleListener) {
+                ((FontScaleListener) window).onFontScaleChange();
+            }
         }
     }
 
