@@ -2,7 +2,8 @@ package lll69.analyze.v2;
 
 import java.awt.*;
 import java.io.File;
-import java.net.URL;
+import java.net.URI;
+import java.net.URISyntaxException;
 
 import javax.swing.*;
 
@@ -30,6 +31,36 @@ public class OpenFileThread extends Thread {
         return this;
     }
 
+    private static String fileToUri(File file) {
+        StringBuilder path = new StringBuilder(file.getPath());
+        if (path.length() <= 0) {
+            path.append('/');
+        } else {
+            char platformSep = File.separatorChar;
+            if (platformSep != '/') {
+                int len = path.length();
+                for (int i = 0; i < len; i++) {
+                    if (path.charAt(i) == platformSep) {
+                        path.setCharAt(i, '/');
+                    }
+                }
+            }
+            if (path.charAt(0) != '/') {
+                path.insert(0, '/');
+            }
+            int lastSlashIndex = path.length();
+            while (lastSlashIndex > 1 && path.charAt(lastSlashIndex - 1) == '/') {
+                lastSlashIndex -= 1;
+            }
+            path.setLength(lastSlashIndex);
+        }
+        try {
+            return new URI("file", null, path.toString(), null).toString();
+        } catch (URISyntaxException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     @Override
     public void run() {
         try {
@@ -46,7 +77,7 @@ public class OpenFileThread extends Thread {
                             "--dest", DBUS_NAME,
                             "--object-path", DBUS_PATH,
                             "--method", DBUS_NAME + ".ShowItems",
-                            "['" + file.toURI() + "']", ""
+                            "['" + fileToUri(file) + "']", ""
                     });
                 } else if ('/' == split && File.separatorChar == '/' && new File(DBUS_SEND).exists()) {
                     Runtime.getRuntime().exec(new String[]{
@@ -55,7 +86,7 @@ public class OpenFileThread extends Thread {
                             "--dest=" + DBUS_NAME,
                             DBUS_PATH,
                             DBUS_NAME + ".ShowItems",
-                            "array:string:" + file.toURI(),
+                            "array:string:" + fileToUri(file),
                             "string:"
                     });
                 } else if (File.separatorChar == split) {
