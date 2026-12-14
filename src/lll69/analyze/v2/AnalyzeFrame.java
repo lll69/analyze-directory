@@ -38,7 +38,7 @@ import static lll69.analyze.v1.Utils.VERSION;
 import static lll69.analyze.v2.FileItemGson.*;
 import static lll69.analyze.v2.Utils2.MAX_JSON_VERSION;
 
-public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListener, TimeSegmentAnalyzer.Callback, FontScaleListener {
+public class AnalyzeFrame extends JFrame implements IAnalyzeFrame, PathEditor.OnItemClickListener, TimeSegmentAnalyzer.Callback, FontScaleListener {
     public static final String TITLE = "分析文件夹";
     public static final String BROWSE_FILE = "浏览文件";
     public static final String CHOOSE_DIR = "选择文件夹";
@@ -505,8 +505,11 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
             public void windowClosed(WindowEvent e) {
                 disposed = true;
                 progressTimer.stop();
-                if (thread != null && (--thread.windowCount) <= 0) {
-                    cancel();
+                if (thread != null) {
+                    thread.windows.remove(AnalyzeFrame.this);
+                    if (thread.windows.size() <= 0) {
+                        cancel();
+                    }
                 }
                 stopExecutors();
             }
@@ -539,7 +542,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
     AnalyzeFrame newWindow() {
         AnalyzeFrame window = new AnalyzeFrame();
         if (this.thread != null) {
-            (window.thread = this.thread).windowCount++;
+            (window.thread = this.thread).windows.add(this);
             window.analyzeItem.setVisible(false);
             window.exportItem.setVisible(true);
             window.exportGzItem.setVisible(true);
@@ -910,9 +913,10 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                     exportGzItem.setVisible(true);
                     newViewItem.setVisible(true);
                     if (thread != null) {
-                        thread.windowCount--;
+                        thread.windows.remove(AnalyzeFrame.this);
                     }
                     thread = new AnalyzeThread();
+                    thread.windows.add(AnalyzeFrame.this);
                     finished = false;
                     thread.separator = reader.separator.charAt(0);
                     thread.items = reader.items;
@@ -1013,9 +1017,10 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                     exportGzItem.setVisible(true);
                     newViewItem.setVisible(true);
                     if (thread != null) {
-                        thread.windowCount--;
+                        thread.windows.remove(AnalyzeFrame.this);
                     }
                     thread = new AnalyzeThread();
+                    thread.windows.add(AnalyzeFrame.this);
                     finished = false;
                     thread.separator = data.separator.charAt(0);
                     thread.items = new ArrayList<>(data.data.size());
@@ -1083,10 +1088,11 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
         }
 
         if (thread != null) {
-            thread.windowCount--;
+            thread.windows.remove(this);
         }
         LsAnalyzer analyzer = new LsAnalyzer();
         analyzer.data = thread = new AnalyzeThread();
+        thread.windows.add(this);
         analyzer.charset = "UTF-8";
         InputStreamWithProgress in;
         try {
@@ -1136,9 +1142,10 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                     exportGzItem.setVisible(true);
                     newViewItem.setVisible(true);
                     if (thread != null) {
-                        thread.windowCount--;
+                        thread.windows.remove(AnalyzeFrame.this);
                     }
                     thread = new AnalyzeThread();
+                    thread.windows.add(AnalyzeFrame.this);
                     finished = false;
                     thread.separator = reader.separator.charAt(0);
                     thread.items = reader.items;
@@ -1166,9 +1173,10 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
         exportItem.setVisible(true);
         exportGzItem.setVisible(true);
         if (thread != null) {
-            thread.windowCount--;
+            thread.windows.remove(this);
         }
         thread = new AnalyzeThread();
+        thread.windows.add(this);
         finished = false;
         thread.file = file.getPath();
         thread.start();

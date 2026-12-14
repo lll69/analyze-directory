@@ -138,6 +138,7 @@ public class ReadJson20 {
         read.read(new InputStreamReader(new FileInputStream(args[0]), StandardCharsets.UTF_8));
         AnalyzeFrame frame = new AnalyzeFrame();
         frame.thread = new AnalyzeThread();
+        frame.thread.windows.add(frame);
         frame.thread.file = read.path;
         frame.thread.separator = read.separator.charAt(0);
         frame.thread.items = read.items;

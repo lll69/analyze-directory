@@ -53,7 +53,7 @@ public class AnalyzeThread extends Thread {
     volatile File currentFile;
     ArrayList<FileItem> items;
     ArrayDeque<Struct> usedFiles;
-    int windowCount = 1;
+    final HashSet<IAnalyzeFrame> windows = new HashSet<>();
 
     private static class Struct {
         File f;
