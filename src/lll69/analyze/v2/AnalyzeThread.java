@@ -223,7 +223,10 @@ public class AnalyzeThread extends Thread {
             usedFiles.addLast(file);
             if (paused) {
                 while (paused) {
-                    if (cancelling) break loop;
+                    if (cancelling) {
+                        cancelled = true;
+                        break loop;
+                    }
                     try {
                         Thread.sleep(200);
                     } catch (InterruptedException e) {
