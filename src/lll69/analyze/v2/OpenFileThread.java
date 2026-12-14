@@ -39,7 +39,7 @@ public class OpenFileThread extends Thread {
                 if (!showAsFile && file.isDirectory()) {
                     Desktop.getDesktop().open(file);
                 } else if ('\\' == split && File.separatorChar == '\\' && new File(EXPLORER).exists()) {
-                    Runtime.getRuntime().exec(new String[]{EXPLORER, "/select,", '"' + path + '"'});
+                    Runtime.getRuntime().exec(EXPLORER + " /select,\"" + path + '"');
                 } else if ('/' == split && File.separatorChar == '/' && new File(GDBUS).exists()) {
                     Runtime.getRuntime().exec(new String[]{
                             GDBUS, "call", "--session",
