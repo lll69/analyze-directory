@@ -1297,7 +1297,6 @@ public class AnalyzeFrame extends JFrame implements IAnalyzeFrame, PathEditor.On
 
     void updateTable(String selectedItemName) {
         if (showDir == null) return;
-        updateProgressLabel();
         int row;
         int oldRow = -1;
         if (selectedItemName == null) {
@@ -1347,10 +1346,10 @@ public class AnalyzeFrame extends JFrame implements IAnalyzeFrame, PathEditor.On
                 }
             }
         }
+        updateProgressLabel();
     }
 
     void updateBigFiles(FileItem[] items) {
-        updateProgressLabel();
         ArrayList<FileItem> sortedList;
         int includeIndex = showDir == null ? -1 : ArrayUtil.indexOf(items, showDir);
         if (showDir == null || showDir.parent < 0 || includeIndex < 0) {
@@ -1400,11 +1399,11 @@ public class AnalyzeFrame extends JFrame implements IAnalyzeFrame, PathEditor.On
             bigFilesTable.tableChanged(bigFilesEvent);
             tableDataChangingSet.remove(bigFilesTable);
             bigFilesTable.setEnabled(true);
+            updateProgressLabel();
         });
     }
 
     void updateDeepFiles(FileItem[] items) {
-        updateProgressLabel();
         ArrayList<FileItem> itemList;
         int includeIndex = showDir == null ? -1 : ArrayUtil.indexOf(items, showDir);
         if (showDir == null || showDir.parent < 0 || includeIndex < 0) {
@@ -1441,11 +1440,11 @@ public class AnalyzeFrame extends JFrame implements IAnalyzeFrame, PathEditor.On
         tableDataChangingSet.add(deepFilesTable);
         deepFilesTable.tableChanged(deepFilesEvent);
         tableDataChangingSet.remove(deepFilesTable);
+        updateProgressLabel();
     }
 
     void updateSearchFiles() {
         if (thread == null) return;
-        updateProgressLabel();
         FileItem[] items = thread.items.toArray(EMPTY_FILE_ITEM);
         ArrayList<FileItem> itemList = new ArrayList<>(showDir == null ? 0 : items.length);
         int includeIndex = showDir == null ? -1 : ArrayUtil.indexOf(items, showDir);
@@ -1520,6 +1519,7 @@ public class AnalyzeFrame extends JFrame implements IAnalyzeFrame, PathEditor.On
             tableDataChangingSet.add(searchTable);
             searchTable.tableChanged(searchEvent);
             tableDataChangingSet.remove(searchTable);
+            updateProgressLabel();
         });
     }
 
