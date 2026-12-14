@@ -78,6 +78,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
     final JButton searchButton;
     final JComboBox<String> timeSegmentCombo;
     final JTable filesTable, bigFilesTable, deepFilesTable, searchTable, timeSegmentTable, timeSegmentFilesTable;
+    final HashSet<JTable> tableDataChangingSet = new HashSet<>(1);
     final TableModelEvent filesEvent, bigFilesEvent, deepFilesEvent, searchEvent, timeSegmentEvent, timeSegmentFilesEvent;
     final JPanel bottomPanel;
     final JLabel progressLabel;
@@ -1338,7 +1339,9 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
                 }
             }
         }
+        tableDataChangingSet.add(filesTable);
         filesTable.tableChanged(filesEvent);
+        tableDataChangingSet.remove(filesTable);
         if (selectedItemName != null) {
             for (row = filesModel.child.size() - 1; row >= 0; row--) {
                 if (selectedItemName.equals(String.valueOf(filesModel.child.get(row).name))) break;
@@ -1400,7 +1403,9 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
         SwingUtilities.invokeLater(() -> {
             bigFilesModel.child = sortedList;
             bigFilesModel.separator = thread.separator;
+            tableDataChangingSet.add(bigFilesTable);
             bigFilesTable.tableChanged(bigFilesEvent);
+            tableDataChangingSet.remove(bigFilesTable);
             bigFilesTable.setEnabled(true);
         });
     }
@@ -1440,7 +1445,9 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
         }
         deepFilesModel.child = itemList;
         deepFilesModel.separator = thread.separator;
+        tableDataChangingSet.add(deepFilesTable);
         deepFilesTable.tableChanged(deepFilesEvent);
+        tableDataChangingSet.remove(deepFilesTable);
     }
 
     void updateSearchFiles() {
@@ -1517,7 +1524,9 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
         SwingUtilities.invokeLater(() -> {
             searchModel.child = itemList;
             searchModel.separator = thread.separator;
+            tableDataChangingSet.add(searchTable);
             searchTable.tableChanged(searchEvent);
+            tableDataChangingSet.remove(searchTable);
         });
     }
 
@@ -1545,7 +1554,9 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
         ArrayList<TimeSegmentAnalyzer.TimeSegmentStatItem> itemList = this.timeSegmentItems;
         itemList.clear();
         itemList.addAll(newList);
+        tableDataChangingSet.add(timeSegmentTable);
         timeSegmentTable.tableChanged(timeSegmentEvent);
+        tableDataChangingSet.remove(timeSegmentTable);
         int len = itemList.size();
         if (this.scrollToTimeSegment != 0) {
             long scrollToTimeSegment = this.scrollToTimeSegment;
@@ -1607,12 +1618,15 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
         SwingUtilities.invokeLater(() -> {
             this.timeSegmentFilesModel.child = itemList;
             this.timeSegmentFilesModel.separator = this.thread.separator;
+            tableDataChangingSet.add(timeSegmentFilesTable);
             this.timeSegmentFilesTable.tableChanged(this.timeSegmentFilesEvent);
+            tableDataChangingSet.remove(timeSegmentFilesTable);
         });
     }
 
     void scrollItemIntoView(JTable table, RowSorterEvent e) {
         if (e.getType() == RowSorterEvent.Type.SORTED) {
+            if (tableDataChangingSet.contains(table)) return;
             int oldRow = table.getSelectedRow();
             if (oldRow != -1) {
                 int row = e.convertPreviousRowIndexToModel(oldRow);
