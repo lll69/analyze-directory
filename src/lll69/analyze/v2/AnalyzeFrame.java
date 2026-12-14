@@ -527,7 +527,7 @@ public class AnalyzeFrame extends JFrame implements IAnalyzeFrame, PathEditor.On
     AnalyzeFrame newWindow() {
         AnalyzeFrame window = new AnalyzeFrame();
         if (this.thread != null) {
-            (window.thread = this.thread).windows.add(this);
+            (window.thread = this.thread).windows.add(window);
             window.analyzeItem.setVisible(false);
             window.exportItem.setVisible(true);
             window.exportGzItem.setVisible(true);
