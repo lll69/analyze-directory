@@ -38,7 +38,7 @@ import static lll69.analyze.v1.Utils.VERSION;
 import static lll69.analyze.v2.FileItemGson.*;
 import static lll69.analyze.v2.Utils2.MAX_JSON_VERSION;
 
-public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListener, TimeSegmentAnalyzer.Callback {
+public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListener, TimeSegmentAnalyzer.Callback, FontScaleListener {
     public static final String TITLE = "分析文件夹";
     public static final String BROWSE_FILE = "浏览文件";
     public static final String CHOOSE_DIR = "选择文件夹";
@@ -512,6 +512,7 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
         });
 
         checkGson();
+        onFontScaleChange();
     }
 
     private void setColumnWidths(JTable target, int width) {
@@ -1801,6 +1802,17 @@ public class AnalyzeFrame extends JFrame implements PathEditor.OnItemClickListen
             dateCache.setTime(date);
             return dateTimeFormat.format(dateCache);
         }
+    }
+
+    @Override
+    public void onFontScaleChange() {
+        int rowHeight = Math.round(16 * FontScale.scale * FontScale.tableRowScale);
+        filesTable.setRowHeight(rowHeight);
+        bigFilesTable.setRowHeight(rowHeight);
+        deepFilesTable.setRowHeight(rowHeight);
+        searchTable.setRowHeight(rowHeight);
+        timeSegmentTable.setRowHeight(rowHeight);
+        timeSegmentFilesTable.setRowHeight(rowHeight);
     }
 
     class TableModel extends AbstractTableModel {

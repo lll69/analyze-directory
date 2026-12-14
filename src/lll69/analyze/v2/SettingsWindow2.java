@@ -22,9 +22,9 @@ public class SettingsWindow2 extends JDialog {
     final JPanel themePanel;
     final JPanel explorerPanel;
     final JCheckBox changeTheme;
-    final JPanel fontScalePanel;
-    final JFormattedTextField fontScaleField;
-    final JButton fontScaleApplyButton;
+    final JPanel fontScalePanel, tableRowScalePanel;
+    final JFormattedTextField fontScaleField, tableRowScaleField;
+    final JButton fontScaleApplyButton, tableRowScaleApplyButton;
     final ArrayList<ThemeActionListener> listeners = new ArrayList<>();
     final ArrayList<JButton> buttons = new ArrayList<>();
 
@@ -65,6 +65,28 @@ public class SettingsWindow2 extends JDialog {
         fontScaleField.addActionListener(fontScaleListener);
         fontScaleApplyButton.addActionListener(fontScaleListener);
         fontScalePanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, fontScalePanel.getPreferredSize().height));
+        themeSettingPanel.add(tableRowScalePanel = new JPanel(new BorderLayout()), BorderLayout.SOUTH);
+        tableRowScalePanel.add(new JLabel("行高缩放"), BorderLayout.WEST);
+        tableRowScalePanel.add(tableRowScaleField = new JFormattedTextField(NumberFormat.getPercentInstance(Locale.ROOT)));
+        tableRowScalePanel.add(tableRowScaleApplyButton = new JButton("应用"), BorderLayout.EAST);
+        tableRowScaleField.setValue(FontScale.tableRowScale);
+        ActionListener tableRowScaleListener = e -> {
+            float newScale;
+            try {
+                tableRowScaleField.commitEdit();
+                newScale = ((Number) tableRowScaleField.getValue()).floatValue();
+            } catch (ParseException | NumberFormatException | ClassCastException ignored) {
+                return;
+            }
+            if (Float.isFinite(newScale)) {
+                FontScale.tableRowScale = newScale;
+                FontScale.applyScale();
+                updateAllWindows();
+            }
+        };
+        tableRowScaleField.addActionListener(tableRowScaleListener);
+        tableRowScaleApplyButton.addActionListener(tableRowScaleListener);
+        tableRowScalePanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, tableRowScalePanel.getPreferredSize().height));
         box.add(explorerPanel = new JPanel(new FlowLayout()));
         explorerPanel.setBorder(BorderFactory.createTitledBorder("资源管理器设置"));
     }

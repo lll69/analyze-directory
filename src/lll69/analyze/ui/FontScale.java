@@ -6,6 +6,7 @@ import java.awt.*;
 
 public class FontScale {
     public static float scale = 1f;
+    public static float tableRowScale = 1f;
 
     public static void applyScale() {
         UIDefaults defaults = UIManager.getLookAndFeelDefaults();

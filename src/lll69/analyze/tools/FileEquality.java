@@ -1,5 +1,8 @@
 package lll69.analyze.tools;
 
+import lll69.analyze.ui.FontScale;
+import lll69.analyze.ui.FontScaleListener;
+
 import java.awt.*;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.Transferable;
@@ -18,7 +21,7 @@ import java.util.List;
 import javax.swing.*;
 import javax.swing.table.AbstractTableModel;
 
-public class FileEquality extends JFrame implements ActionListener {
+public class FileEquality extends JFrame implements ActionListener, FontScaleListener {
     public static final int BUFFER_SIZE = 1048576;
     public static final String ADD_CMD = "add", REMOVE_CMD = "remove", VERIFY_CMD = "verify", CANCEL_CMD = "cancel", PROGRESS_CMD = "progress";
     public static final String CHOOSE_FILE = "选择文件";
@@ -49,6 +52,7 @@ public class FileEquality extends JFrame implements ActionListener {
         setLocationByPlatform(true);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         initComponents();
+        onFontScaleChange();
     }
 
     private void addFiles(List<File> filesList) {
@@ -262,6 +266,12 @@ public class FileEquality extends JFrame implements ActionListener {
                 }
                 break;
         }
+    }
+
+    @Override
+    public void onFontScaleChange() {
+        int rowHeight = Math.round(16 * FontScale.scale * FontScale.tableRowScale);
+        filesTable.setRowHeight(rowHeight);
     }
 
     private class TModel extends AbstractTableModel {
