@@ -262,6 +262,52 @@ public class AnalyzeThread extends Thread {
         }
     }
 
+    public long[] removeItem(FileItem item) {
+        if (!finished && !cancelled) throw new IllegalStateException("Analyze in progress");
+        return removeItem(items.indexOf(item));
+    }
+
+    public long[] removeItem(int idx) {
+        if (!finished && !cancelled) throw new IllegalStateException("Analyze in progress");
+        if (idx <= 0) throw new IllegalArgumentException("Cannot delete root");
+        ArrayList<FileItem> oldItems = this.items;
+        int oldItemsLen = oldItems.size();
+        if (idx >= oldItemsLen) throw new IndexOutOfBoundsException(idx + " >= " + oldItemsLen);
+        boolean[] willNotDelete = new boolean[oldItemsLen];
+        int[] idxOffsets = new int[oldItemsLen];
+        int deletedCount = 0;
+        willNotDelete[0] = true;
+        willNotDelete[idx] = false;
+        FileItem item;
+        for (int i = 1; i < oldItemsLen; i++) {
+            item = oldItems.get(i);
+            if (i != idx && willNotDelete[item.parent]) {
+                willNotDelete[i] = true;
+                idxOffsets[i] = idxOffsets[i - 1];
+            } else {
+                deletedCount++;
+                idxOffsets[i] = idxOffsets[i - 1] + 1;
+            }
+        }
+        item = oldItems.get(idx);
+        long deletedSize = item.size;
+        oldItems.get(item.parent).childCount--;
+        while (item.parent >= 0) {
+            (item = oldItems.get(item.parent)).size -= deletedSize;
+        }
+        ArrayList<FileItem> newItems = new ArrayList<>(oldItemsLen - deletedCount);
+        newItems.add(oldItems.get(0));
+        for (int i = 1; i < oldItemsLen; i++) {
+            if (willNotDelete[i]) {
+                item = oldItems.get(i);
+                item.parent -= idxOffsets[item.parent];
+                newItems.add(item);
+            }
+        }
+        this.items = newItems;
+        return new long[]{deletedCount, deletedSize};
+    }
+
     public static void main(String[] args) throws IOException {
         Scanner scanner = new Scanner(System.in);
         String path, jsonPath;

@@ -559,6 +559,8 @@ public class AnalyzeFrame extends JFrame implements IAnalyzeFrame, PathEditor.On
         permItem.setActionCommand("permission");
         final JMenuItem exploreItem = pm.add("在文件管理器中显示");
         exploreItem.setActionCommand("explore");
+        final JMenuItem removeItem = pm.add("从文件列表移除");
+        removeItem.setActionCommand("remove");
         final JMenuItem propertiesItem = pm.add("属性");
         propertiesItem.setActionCommand("properties");
         PopupMenuListener menuListener = new PopupMenuListener() {
@@ -577,6 +579,7 @@ public class AnalyzeFrame extends JFrame implements IAnalyzeFrame, PathEditor.On
                         pathItem.setEnabled(enable);
                         pathItemAlternative.setEnabled(enable);
                         nameItem.setEnabled(enable);
+                        removeItem.setEnabled(enable);
                         if ((item.flags & FileItem.PERMISSION_MASK) != 0) {
                             permItem.setVisible(true);
                             permItem.setText(String.format("复制 %s", Utils2.getPermissionString(item.flags)));
@@ -591,12 +594,14 @@ public class AnalyzeFrame extends JFrame implements IAnalyzeFrame, PathEditor.On
                         exploreItem.setVisible(false);
                         openNewItem.setVisible(false);
                         pathItemAlternative.setVisible(false);
+                        removeItem.setEnabled(false);
                     }
                 } else {
                     permItem.setVisible(false);
                     exploreItem.setVisible(false);
                     openNewItem.setVisible(false);
                     pathItemAlternative.setVisible(false);
+                    removeItem.setEnabled(false);
                 }
             }
 
@@ -661,6 +666,72 @@ public class AnalyzeFrame extends JFrame implements IAnalyzeFrame, PathEditor.On
                         dialog.setLocationRelativeTo(AnalyzeFrame.this);
                         dialog.setVisible(true);
                         break;
+                    case "remove":
+                        if (!thread.finished && !thread.cancelled) {
+                            JOptionPane.showMessageDialog(AnalyzeFrame.this, "分析正在进行中，无法删除!", TITLE, JOptionPane.ERROR_MESSAGE);
+                            break;
+                        }
+                        if (JOptionPane.showConfirmDialog(AnalyzeFrame.this, "确认要移除该项目？将不会删除本地文件．", TITLE, JOptionPane.YES_NO_OPTION)
+                                == JOptionPane.YES_OPTION) {
+
+                            // close windows with deleted dir
+                            for (Object window : thread.windows.toArray()) {
+                                AnalyzeFrame subFrame = (AnalyzeFrame) window;
+                                for (Object subDialog : subFrame.propertyDialogs.toArray()) {
+                                    PropertyDialog propDialog = (PropertyDialog) subDialog;
+                                    FileItem showDir = propDialog.item;
+                                    if (showDir != null) {
+                                        while (true) {
+                                            if (showDir == item) {
+                                                propDialog.dispose();
+                                                break;
+                                            }
+                                            if (showDir.parent != -1) {
+                                                showDir = thread.items.get(showDir.parent);
+                                            } else {
+                                                break;
+                                            }
+                                        }
+                                    }
+                                }
+                                FileItem showDir = subFrame.showDir;
+                                if (showDir != null) {
+                                    while (true) {
+                                        if (showDir == item) {
+                                            if (subFrame == AnalyzeFrame.this) {
+                                                subFrame.showDir = subFrame.thread.items.get(0);
+                                                subFrame.update();
+                                            } else {
+                                                subFrame.dispose();
+                                            }
+                                            break;
+                                        }
+                                        if (showDir.parent != -1) {
+                                            showDir = thread.items.get(showDir.parent);
+                                        } else {
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+
+                            // do deletion
+                            long[] removeResult = thread.removeItem(item);
+
+                            // refresh windows
+                            for (Object window : thread.windows.toArray()) {
+                                ((AnalyzeFrame) window).update();
+                            }
+
+                            // show tips
+                            JOptionPane.showMessageDialog(
+                                    AnalyzeFrame.this,
+                                    String.format("从文件列表移除了 %d 个项目，共 %s．", removeResult[0], Utils2.formatSize(removeResult[1], true)),
+                                    TITLE,
+                                    JOptionPane.INFORMATION_MESSAGE
+                            );
+                        }
+                        break;
                 }
             }
         };
@@ -672,6 +743,7 @@ public class AnalyzeFrame extends JFrame implements IAnalyzeFrame, PathEditor.On
         openNewItem.addActionListener(listener);
         exploreItem.addActionListener(listener);
         propertiesItem.addActionListener(listener);
+        removeItem.addActionListener(listener);
         component.setComponentPopupMenu(pm);
     }
 
