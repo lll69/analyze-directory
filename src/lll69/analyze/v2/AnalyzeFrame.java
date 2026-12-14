@@ -500,21 +500,6 @@ public class AnalyzeFrame extends JFrame implements IAnalyzeFrame, PathEditor.On
         progressTimer = new Timer(500, this::updateProgress);
         progressTimer.start();
 
-        addWindowListener(new WindowAdapter() {
-            @Override
-            public void windowClosed(WindowEvent e) {
-                disposed = true;
-                progressTimer.stop();
-                if (thread != null) {
-                    thread.windows.remove(AnalyzeFrame.this);
-                    if (thread.windows.size() <= 0) {
-                        cancel();
-                    }
-                }
-                stopExecutors();
-            }
-        });
-
         checkGson();
         onFontScaleChange();
     }
@@ -1835,6 +1820,23 @@ public class AnalyzeFrame extends JFrame implements IAnalyzeFrame, PathEditor.On
         searchTable.setRowHeight(rowHeight);
         timeSegmentTable.setRowHeight(rowHeight);
         timeSegmentFilesTable.setRowHeight(rowHeight);
+    }
+
+    @Override
+    public void dispose() {
+        super.dispose();
+        disposed = true;
+        progressTimer.stop();
+        if (thread != null) {
+            thread.windows.remove(AnalyzeFrame.this);
+            if (thread.windows.size() <= 0) {
+                cancel();
+            }
+        }
+        stopExecutors();
+        for (Object propDialog : propertyDialogs.toArray()) {
+            ((PropertyDialog) propDialog).dispose();
+        }
     }
 
     class TableModel extends AbstractTableModel {
