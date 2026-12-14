@@ -2,13 +2,16 @@ package lll69.analyze.v2;
 
 import java.awt.*;
 import java.io.File;
+import java.net.URL;
 
 import javax.swing.*;
 
-import static lll69.analyze.v1.DetailsWindow.EXPLORER;
-import static lll69.analyze.v1.DetailsWindow.NAUTILUS;
-
 public class OpenFileThread extends Thread {
+    public static final String EXPLORER = "c:\\windows\\explorer.exe";
+    public static final String DBUS_NAME = "org.freedesktop.FileManager1";
+    public static final String DBUS_PATH = "/org/freedesktop/FileManager1";
+    public static final String GDBUS = "/bin/gdbus";
+    public static final String DBUS_SEND = "/bin/dbus-send";
     final Component parent;
     final char split;
     final FileItem item;
@@ -35,10 +38,26 @@ public class OpenFileThread extends Thread {
             if (file.exists()) {
                 if (!showAsFile && file.isDirectory()) {
                     Desktop.getDesktop().open(file);
-                } else if ('\\' == split && new File(EXPLORER).exists()) {
+                } else if ('\\' == split && File.separatorChar == '\\' && new File(EXPLORER).exists()) {
                     Runtime.getRuntime().exec(new String[]{EXPLORER, "/select,", '"' + path + '"'});
-                } else if ('/' == split && new File(NAUTILUS).exists()) {
-                    Runtime.getRuntime().exec(new String[]{NAUTILUS, "--select", path});
+                } else if ('/' == split && File.separatorChar == '/' && new File(GDBUS).exists()) {
+                    Runtime.getRuntime().exec(new String[]{
+                            GDBUS, "call", "--session",
+                            "--dest", DBUS_NAME,
+                            "--object-path", DBUS_PATH,
+                            "--method", DBUS_NAME + ".ShowItems",
+                            "['" + file.toURI() + "']", ""
+                    });
+                } else if ('/' == split && File.separatorChar == '/' && new File(DBUS_SEND).exists()) {
+                    Runtime.getRuntime().exec(new String[]{
+                            DBUS_SEND, "--session",
+                            "--type=method_call",
+                            "--dest=" + DBUS_NAME,
+                            DBUS_PATH,
+                            DBUS_NAME + ".ShowItems",
+                            "array:string:" + file.toURI(),
+                            "string:"
+                    });
                 } else if (File.separatorChar == split) {
                     Desktop.getDesktop().open(file.getParentFile());
                 }
