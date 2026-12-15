@@ -12,8 +12,8 @@
 #include "rapidjson/filewritestream.h"
 #include "analyze.h"
 
-#define VERSION "2.0"
-#define GENERATOR "2.1-c"
+#define VERSION "2.1.1"
+#define GENERATOR VERSION "-c"
 #define PROGRAM "lll69.analyze.v2"
 #define SEPARATOR "/"
 
