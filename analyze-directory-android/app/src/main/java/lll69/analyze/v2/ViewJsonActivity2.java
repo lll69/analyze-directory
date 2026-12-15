@@ -177,7 +177,7 @@ public class ViewJsonActivity2 extends AppCompatActivity {
 
     void onReadData(GsonData20 data) {
         this.data = data;
-        if (!Utils2.MAX_JSON_VERSION.equals(data.version)) {
+        if (Utils2.MAX_JSON_VERSION.compareTo(data.version) < 0 || "2.0".compareTo(data.version) > 0) {
             Toast.makeText(this, getString(R.string.json_error_version, data.version), Toast.LENGTH_SHORT).show();
             return;
         }
