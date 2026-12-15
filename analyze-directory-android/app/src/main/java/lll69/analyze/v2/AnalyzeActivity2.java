@@ -546,6 +546,7 @@ public class AnalyzeActivity2 extends AppCompatActivity implements Runnable, Vie
                             case R.string.show_in_list:
                                 if (openDirectly && (item.flags & FileItem.TYPE_MASK) == FileItem.DIR) {
                                     currentDir = item;
+                                    pathEditorView.showPath(AnalyzeActivity2.this, items, currentDir);
                                     updateFilesList();
                                 } else {
                                     currentDir = items.get(item.parent);
