@@ -26,6 +26,7 @@ public class AnalyzeThreadJson extends AnalyzeThreadNative {
             FileItemGson inItem = items.get(i);
             item.size = inItem.size;
             item.childCount = inItem.childCount;
+            item.lastModified = inItem.lastModified;
         }
     }
 

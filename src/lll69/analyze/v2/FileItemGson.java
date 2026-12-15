@@ -17,6 +17,8 @@ public class FileItemGson {
     public int parent;
     @SerializedName("c")
     public int childCount;
+    @SerializedName("m")
+    public long lastModified;
 
     public static void copyFrom(FileItemGson to, FileItem item) {
         to.flags = item.flags;
@@ -25,6 +27,7 @@ public class FileItemGson {
         to.depth = item.depth;
         to.parent = item.parent;
         to.childCount = item.childCount;
+        to.lastModified = item.lastModified;
     }
 
     public static void copyTo(FileItemGson item, FileItem to) {
@@ -34,6 +37,7 @@ public class FileItemGson {
         to.depth = item.depth;
         to.parent = item.parent;
         to.childCount = item.childCount;
+        to.lastModified = item.lastModified;
     }
 
     public static void clear(FileItemGson item) {
@@ -43,6 +47,7 @@ public class FileItemGson {
         item.depth = 0;
         item.parent = 0;
         item.childCount = 0;
+        item.lastModified = 0;
     }
 
     public static void copy(FileItem item, FileItem source) {
@@ -52,5 +57,6 @@ public class FileItemGson {
         item.depth = source.depth;
         item.parent = source.parent;
         item.childCount = source.childCount;
+        item.lastModified = source.lastModified;
     }
 }
