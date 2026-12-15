@@ -88,7 +88,7 @@ public class ViewJsonActivity2 extends AppCompatActivity {
     }
 
     private void openJson() {
-        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"), 1);
+        startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_DEFAULT), 1);
     }
 
     @SuppressWarnings("HandlerLeak")
