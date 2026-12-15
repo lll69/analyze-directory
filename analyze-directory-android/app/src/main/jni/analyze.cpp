@@ -13,6 +13,7 @@
 #include "rapidjson/filewritestream.h"
 #include "analyze.h"
 
+#define JSON_VERSION "2.0"
 #define VERSION "2.1.1"
 #define GENERATOR VERSION "-c"
 #define PROGRAM "lll69.analyze.v2"
@@ -183,7 +184,7 @@ bool writeJson(FILE *outJson, const char *rootPath, std::vector<FileItem> &itemV
         rapidjson::Writer<rapidjson::FileWriteStream> writer(outStream);
         writer.StartObject();
         writer.Key("version");
-        writer.String(VERSION);
+        writer.String(JSON_VERSION);
         writer.Key("program");
         writer.String(PROGRAM);
         writer.Key("gen");
