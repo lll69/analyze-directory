@@ -42,7 +42,7 @@ public class ReadJson20 {
                             if (value != null && value.startsWith("1.")) {
                                 reader.close();
                                 return READ_VERSION_1;
-                            } else if (value == null || !JSON_VERSION.equals(version)) {
+                            } else if (value == null || Utils2.MAX_JSON_VERSION.compareTo(version) < 0 || "2.0".compareTo(version) > 0) {
                                 return READ_UNSUPPORTED_VERSION;
                             }
                             break;
