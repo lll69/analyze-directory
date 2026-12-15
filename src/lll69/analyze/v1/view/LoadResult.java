@@ -6,8 +6,10 @@ import com.google.gson.annotations.SerializedName;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedList;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Queue;
+import java.util.zip.GZIPInputStream;
 
 import lll69.analyze.v1.SaveResult;
 
@@ -64,7 +66,7 @@ public class LoadResult extends Thread {
         try {
             FileInputStream fi = new FileInputStream(file);
             in = new Input(fi);
-            InputStreamReader or = new InputStreamReader(in, StandardCharsets.UTF_8);
+            InputStreamReader or = new InputStreamReader(file.getPath().toLowerCase(Locale.ROOT).endsWith(".json.gz") ? new GZIPInputStream(in) : in, StandardCharsets.UTF_8);
             BufferedReader br = new BufferedReader(or);
             info = gson.fromJson(br, Info.class);
             if (SaveResult.JSON_VERSION.compareTo(Objects.requireNonNull(info.version, "version")) < 0) {
