@@ -59,6 +59,7 @@
     <string name="sort_name">名称</string>
     <string name="sort_size">大小</string>
     <string name="sort_depth">深度</string>
+    <string name="sort_last_mod">修改时间</string>
     <string name="sort_ascending">升序</string>
     <string name="sort_descending">降序</string>
     <string name="files_only">仅显示文件</string>

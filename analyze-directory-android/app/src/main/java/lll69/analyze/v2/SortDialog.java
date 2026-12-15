@@ -23,6 +23,8 @@ public class SortDialog extends AlertDialog implements DialogInterface.OnClickLi
     static final Comparator<FileItem> SIZE_COMPARATOR_REVERSE = ((o1, o2) -> Long.compare(o2.size, o1.size));
     static final Comparator<FileItem> DEPTH_COMPARATOR = ((o1, o2) -> Short.compare(o1.depth, o2.depth));
     static final Comparator<FileItem> DEPTH_COMPARATOR_REVERSE = ((o1, o2) -> Short.compare(o2.depth, o1.depth));
+    static final Comparator<FileItem> LAST_MOD_COMPARATOR = ((o1, o2) -> Long.compare(o1.lastModified, o2.lastModified));
+    static final Comparator<FileItem> LAST_MOD_COMPARATOR_REVERSE = ((o1, o2) -> Long.compare(o2.lastModified, o1.lastModified));
     static final Comparator<FileItem> NAME_COMPARATOR = new Comparator<FileItem>() {
         @Override
         public int compare(FileItem o1, FileItem o2) {
@@ -42,13 +44,15 @@ public class SortDialog extends AlertDialog implements DialogInterface.OnClickLi
             null,
             NAME_COMPARATOR,
             SIZE_COMPARATOR,
-            DEPTH_COMPARATOR
+            DEPTH_COMPARATOR,
+            LAST_MOD_COMPARATOR
     );
     private static final List<Comparator<FileItem>> reversedComparators = Arrays.asList(
             null,
             NAME_COMPARATOR_REVERSE,
             SIZE_COMPARATOR_REVERSE,
-            DEPTH_COMPARATOR_REVERSE
+            DEPTH_COMPARATOR_REVERSE,
+            LAST_MOD_COMPARATOR_REVERSE
     );
 
     public SortDialog(Context context) {
@@ -64,7 +68,8 @@ public class SortDialog extends AlertDialog implements DialogInterface.OnClickLi
                 context.getString(R.string.sort_null),
                 context.getString(R.string.sort_name),
                 context.getString(R.string.sort_size),
-                context.getString(R.string.sort_depth)
+                context.getString(R.string.sort_depth),
+                context.getString(R.string.sort_last_mod)
         }));
         sortDirectionSpinner.setAdapter(new ArrayAdapter<>(context, android.R.layout.simple_list_item_1, new String[]{
                 context.getString(R.string.sort_ascending),
