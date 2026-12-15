@@ -16,7 +16,8 @@ android {
         release {
             minifyEnabled true
             shrinkResources true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // proguard-android-optimize.txt is inlined in proguard-rules.pro
+            proguardFiles /*getDefaultProguardFile('proguard-android-optimize.txt'), */'proguard-rules.pro'
             ndk {
                 abiFilters 'x86', 'armeabi-v7a', 'arm64-v8a'
             }
