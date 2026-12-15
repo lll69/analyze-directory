@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <iostream>
 #include <algorithm>
 #include <cstring>
@@ -228,28 +229,35 @@ bool writeJson(const char *jsonPath, const char *rootPath, std::vector<FileItem>
 }
 
 int main(int argc, char *argv[]) {
-    printf("Folder analyzer v%s\n", VERSION);
+    fprintf(stderr, "Folder analyzer v%s\n", VERSION);
     if (argc != 3) {
-        printf("Usage: %s <directory> <save JSON full path>\n", argv[0]);
+        fprintf(stderr, "Usage: %s <directory> <save JSON full path>\n", argv[0]);
+        fprintf(stderr, "Usage: <save JSON full path> can be - to indicate stdout\n");
         return 1;
     }
     char jsonPath[PATH_MAX + 1]{0};
-    realpath(argv[2], jsonPath);
-    if (strlen(jsonPath) == 0)strcpy(jsonPath, argv[2]);
     char realPath[4096]{0};
     realpath(argv[1], realPath);
     if (strlen(realPath) == 0)strcpy(realPath, argv[1]);
-    FILE *outJson = fopen(jsonPath, "w");
+    FILE *outJson;
+    if (strcmp("-", argv[2]) == 0) {
+        strcpy(jsonPath, "stdout");
+        outJson = stdout;
+    } else {
+        realpath(argv[2], jsonPath);
+        if (strlen(jsonPath) == 0)strcpy(jsonPath, argv[2]);
+        outJson = fopen(jsonPath, "w");
+    }
     if (outJson == NULL) {
         perror("Failed to open JSON file");
         return 1;
     }
-    printf("Start analyze %s\n", realPath);
+    fprintf(stderr, "Start analyze %s\n", realPath);
     int count = analyze(realPath, itemVec);
-    printf("Analyze finished! Folder count: %d, Total count: %d\n", count, (int) itemVec.size());
-    printf("Writing to %s\n", jsonPath);
+    fprintf(stderr, "Analyze finished! Folder count: %d, Total count: %d\n", count, (int) itemVec.size());
+    fprintf(stderr, "Writing to %s\n", jsonPath);
     if (writeJson(outJson, realPath, itemVec)) {
-        printf("Success\n");
+        fprintf(stderr, "Success\n");
         return 0;
     } else {
         perror("Failed to write JSON");
