@@ -28,6 +28,7 @@ import androidx.appcompat.widget.SearchView;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import androidx.viewpager.widget.ViewPager;
+
 import lll69.analyze.App;
 import lll69.analyze.R;
 
@@ -804,7 +805,11 @@ public class AnalyzeActivity2 extends AppCompatActivity implements Runnable, Vie
             } else {
                 holder.text.setText(String.valueOf(item.name));
             }
-            holder.summary.setText(Utils2.formatSize(item.size, true));
+            String summaryText = Utils2.formatSize(item.size, true);
+            if (item.lastModified != 0) {
+                summaryText += "    " + formatDate(item.lastModified);
+            }
+            holder.summary.setText(summaryText);
         }
 
         public void setItemClickListener(OnItemClickListener listener) {
@@ -834,6 +839,7 @@ public class AnalyzeActivity2 extends AppCompatActivity implements Runnable, Vie
             public Holder(View itemView) {
                 super(itemView);
                 summary = itemView.findViewById(android.R.id.text2);
+                summary.setAlpha(0.75f);
                 itemView.setOnClickListener(this);
                 itemView.setOnLongClickListener(this);
             }
