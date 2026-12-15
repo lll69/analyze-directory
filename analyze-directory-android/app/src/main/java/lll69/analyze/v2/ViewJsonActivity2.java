@@ -21,18 +21,21 @@ import com.google.gson.JsonParseException;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.zip.GZIPInputStream;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
 import lll69.analyze.v2.AnalyzeService2;
 import lll69.analyze.App;
 import lll69.analyze.R;
@@ -89,7 +92,7 @@ public class ViewJsonActivity2 extends AppCompatActivity {
     }
 
     @SuppressWarnings("HandlerLeak")
-    private void loadJson(Uri uri) {
+    private void loadJson(Uri uri, boolean isGz) {
         final InputStreamWithProgress in;
         final long size;
         final ProgressDialog dialog = new ProgressDialog(this);
@@ -153,9 +156,10 @@ public class ViewJsonActivity2 extends AppCompatActivity {
             public void run() {
                 GsonData20 readData;
                 try {
-                    InputStreamReader ir = new InputStreamReader(in, Charset.forName("UTF-8"));
+                    InputStream wrappedIn = isGz ? new GZIPInputStream(in) : in;
+                    InputStreamReader ir = new InputStreamReader(wrappedIn, Charset.forName("UTF-8"));
                     readData = new Gson().fromJson(ir, GsonData20.class);
-                } catch (JsonParseException e) {
+                } catch (JsonParseException | IOException e) {
                     in.progress = size;
                     handler.obtainMessage(2, e).sendToTarget();
                     return;
@@ -190,7 +194,22 @@ public class ViewJsonActivity2 extends AppCompatActivity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == 1 && resultCode == RESULT_OK) {
-            loadJson(data.getData());
+            Uri uri = data.getData();
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.load_json_v2)
+                    .setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, new String[]{
+                            getString(R.string.load_json_as_json),
+                            getString(R.string.load_json_as_gz),
+                    }), new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface dialogInterface, int i) {
+                            if (i == 0)
+                                loadJson(uri, false);
+                            else if (i == 1)
+                                loadJson(uri, true);
+                        }
+                    })
+                    .show();
         }
     }
 

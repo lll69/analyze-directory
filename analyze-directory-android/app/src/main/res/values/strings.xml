@@ -70,5 +70,7 @@
     <string name="load_json">打开JSON</string>
     <string name="load_json_v2">打开 JSON(v2.0)</string>
     <string name="view_json_new">打开新版界面</string>
+    <string name="load_json_as_json">以 json 打开</string>
+    <string name="load_json_as_gz">以 json.gz 打开</string>
     <string name="copy_analyze_command">复制分析命令</string>
 </resources>
