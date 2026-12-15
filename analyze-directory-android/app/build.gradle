@@ -1,12 +1,12 @@
 apply plugin: 'com.android.application'
 
 android {
-    ndkVersion "21.1.6352462"
+    ndkVersion "18.1.5063045"
     compileSdkVersion 28
 
     defaultConfig {
         applicationId "lll69.analyze"
-        minSdkVersion 23
+        minSdkVersion 16
         targetSdkVersion 26
         versionCode 4
         versionName "2.1.1"

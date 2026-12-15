@@ -22,9 +22,12 @@ import java.util.List;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
+import androidx.core.content.ContextCompat;
+import androidx.core.widget.ImageViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
+
 import lll69.analyze.BuildConfig;
 import lll69.analyze.R;
 import lll69.fileexplorer.FilesAdapter.ItemInfo;
@@ -99,7 +102,8 @@ public class FileExplorerView
                         if (finalList.isEmpty()) {
                             text.setText(R.string.empty_folder);
                             text.setTextColor(textColor);
-                            empty.setImageTintList(textColor);
+
+                            ImageViewCompat.setImageTintList(empty, textColor);
                             prompt.setVisibility(VISIBLE);
                         } else {
                             prompt.setVisibility(GONE);
@@ -110,9 +114,9 @@ public class FileExplorerView
                     list = new ArrayList<>();
                     ArrayList<ItemInfo> finalList1 = list;
                     activity.runOnUiThread(() -> {
-                        ColorStateList error = ColorStateList.valueOf(getContext().getColor(R.color.purple_500));
+                        ColorStateList error = ColorStateList.valueOf(ContextCompat.getColor(getContext(), R.color.purple_500));
                         text.setTextColor(error);
-                        empty.setImageTintList(error);
+                        ImageViewCompat.setImageTintList(empty, error);
                         text.setText(R.string.permission_denied);
                         prompt.setVisibility(VISIBLE);
                         addFiles(path, finalList1);

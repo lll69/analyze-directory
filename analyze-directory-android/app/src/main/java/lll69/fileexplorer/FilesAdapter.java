@@ -25,6 +25,9 @@ import java.util.HashMap;
 import java.util.List;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
+import androidx.core.widget.ImageViewCompat;
+
 import lll69.analyze.R;
 
 public class FilesAdapter extends BaseTextAdapter<FilesAdapter.ItemHolder, FilesAdapter.ItemInfo> implements BaseAdapter.OnItemLongClickListener {
@@ -170,9 +173,9 @@ public class FilesAdapter extends BaseTextAdapter<FilesAdapter.ItemHolder, Files
         ItemInfo info = getItem(position);
         super.onBindViewHolder((BaseTextAdapter.ItemHolder) holder, position);
         if (info.iconRes != 0)
-            info.icon = context.getDrawable(info.iconRes);
+            info.icon = ContextCompat.getDrawable(context, info.iconRes);
         holder.icon.setImageDrawable(info.icon);
-        holder.icon.setImageTintList(ColorStateList.valueOf(context.getColor(R.color.purple_500)));
+        ImageViewCompat.setImageTintList(holder.icon, ColorStateList.valueOf(ContextCompat.getColor(context, R.color.purple_500)));
         info.refreshIcons = () -> {
             holder.icon.setImageDrawable(info.icon);
             holder.smallIcon.setImageDrawable(info.smallIcon);

@@ -27,6 +27,8 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.AppCompatImageView;
 import androidx.appcompat.widget.AppCompatTextView;
 import androidx.core.content.ContextCompat;
+import androidx.core.widget.TextViewCompat;
+
 import lll69.analyze.R;
 
 import static android.content.DialogInterface.BUTTON_NEUTRAL;
@@ -53,20 +55,12 @@ public class FolderPath extends LinearLayout implements View.OnClickListener {
         this(context, null);
     }
 
-    public FolderPath(Context context, @Nullable AttributeSet attrs) {
-        this(context, attrs, 0);
-    }
-
-    public FolderPath(Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
-        this(context, attrs, defStyleAttr, 0);
-    }
-
-    public FolderPath(Context context, AttributeSet attrs, int defStyleAttr, int defStyleRes) {
-        super(context, attrs, defStyleAttr, defStyleRes);
+    public FolderPath(Context context, AttributeSet attrs) {
+        super(context, attrs);
         this.context = context;
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
-        TypedArray attributes = context.obtainStyledAttributes(attrs, R.styleable.FolderPath, defStyleAttr, defStyleRes);
+        TypedArray attributes = context.obtainStyledAttributes(attrs, R.styleable.FolderPath);
         if (attributes != null) {
             setPath(attributes.getString(R.styleable.FolderPath_path));
             attributes.recycle();
@@ -88,7 +82,7 @@ public class FolderPath extends LinearLayout implements View.OnClickListener {
         textView.setTag(path);
         textView.setText(text);
         textView.setBackgroundDrawable(attr.getDrawable(0));
-        textView.setTextAppearance(R.style.TextAppearance_AppCompat_Title);
+        TextViewCompat.setTextAppearance(textView, R.style.TextAppearance_AppCompat_Title);
         //textView.setTextColor(Color.parseColor("#ffffffff"));
         //textView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
         textView.setOnClickListener(this);

@@ -2,12 +2,14 @@ package lll69.fileexplorer;
 
 import android.graphics.drawable.Drawable;
 import android.view.View;
+import android.widget.ImageView;
 
 import java.util.ArrayList;
 
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
-import androidx.appcompat.widget.AppCompatImageView;
+import androidx.core.content.ContextCompat;
+
 import lll69.analyze.R;
 
 public class IconTextAdapter extends BaseTextAdapter<IconTextAdapter.ItemHolder, IconTextAdapter.TextInfo> {
@@ -42,7 +44,7 @@ public class IconTextAdapter extends BaseTextAdapter<IconTextAdapter.ItemHolder,
     }
 
     public static class ItemHolder extends TextAdapter.ItemHolder {
-        public AppCompatImageView icon;
+        public ImageView icon;
 
         public ItemHolder(View view) {
             super(view);
@@ -60,7 +62,7 @@ public class IconTextAdapter extends BaseTextAdapter<IconTextAdapter.ItemHolder,
         super.onBindViewHolder((BaseTextAdapter.ItemHolder) holder, position);
         TextInfo info = list.get(position);
         if (info.iconRes != 0)
-            info.icon = context.getDrawable(info.iconRes);
+            info.icon = ContextCompat.getDrawable(context, info.iconRes);
         holder.icon.setImageDrawable(info.icon);
     }
 }
