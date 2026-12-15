@@ -9,7 +9,7 @@ import java.io.Writer;
 import java.util.ArrayList;
 
 public class SaveJson20 {
-    public static final String PROGRAM = "AnalyzeDirectory";
+    public static final String PROGRAM = "lll69.analyze.v2";
     public static final String JSON_VERSION = "2.0";
     public String version;
     public String programVersion;
