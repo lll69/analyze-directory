@@ -13,6 +13,8 @@
 #include "analyze.h"
 
 #define VERSION "2.0"
+#define GENERATOR "2.1-c"
+#define PROGRAM "lll69.analyze.v2"
 #define SEPARATOR "/"
 
 std::vector<FileItem> itemVec;
@@ -128,6 +130,51 @@ int analyze(const char *path, std::vector<FileItem> &itemVec) {
     return count;
 }
 
+void writeJsonDesc(rapidjson::Writer<rapidjson::FileWriteStream> &writer) {
+    writer.Key("desc");
+    writer.StartObject();
+    writer.Key("n");
+    writer.String("name");
+    writer.Key("s");
+    writer.String("size");
+    writer.Key("d");
+    writer.String("depth");
+    writer.Key("p");
+    writer.String("parent");
+    writer.Key("c");
+    writer.String("childCount");
+    writer.Key("m");
+    writer.String("lastModified");
+    writer.Key("f");
+    {
+        writer.StartObject();
+        writer.Key("DIR");
+        writer.Int(TYPE_DIR);
+        writer.Key("LINK");
+        writer.Int(TYPE_LINK);
+        writer.Key("IRUSR");
+        writer.Int(PERM_OWNER_READ);
+        writer.Key("IWUSR");
+        writer.Int(PERM_OWNER_WRITE);
+        writer.Key("IXUSR");
+        writer.Int(PERM_OWNER_EXEC);
+        writer.Key("IRGRP");
+        writer.Int(PERM_GROUP_READ);
+        writer.Key("IWGRP");
+        writer.Int(PERM_GROUP_WRITE);
+        writer.Key("IXGRP");
+        writer.Int(PERM_GROUP_EXEC);
+        writer.Key("IROTH");
+        writer.Int(PERM_OTHERS_READ);
+        writer.Key("IWOTH");
+        writer.Int(PERM_OTHERS_WRITE);
+        writer.Key("IXOTH");
+        writer.Int(PERM_OTHERS_EXEC);
+        writer.EndObject();
+    }
+    writer.EndObject();
+}
+
 bool writeJson(FILE *outJson, const char *rootPath, std::vector<FileItem> &itemVec) {
     if (outJson != NULL) {
         char buffer[65536];
@@ -136,12 +183,15 @@ bool writeJson(FILE *outJson, const char *rootPath, std::vector<FileItem> &itemV
         writer.StartObject();
         writer.Key("version");
         writer.String(VERSION);
+        writer.Key("program");
+        writer.String(PROGRAM);
         writer.Key("gen");
-        writer.String(VERSION);
+        writer.String(GENERATOR);
         writer.Key("separator");
         writer.String(SEPARATOR);
         writer.Key("path");
         writer.String(rootPath);
+        writeJsonDesc(writer);
         writer.Key("data");
         writer.StartArray();
         for (FileItem &item:itemVec) {
