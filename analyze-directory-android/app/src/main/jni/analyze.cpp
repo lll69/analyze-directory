@@ -14,7 +14,7 @@
 #include "analyze.h"
 
 #define JSON_VERSION "2.0"
-#define VERSION "2.1.1"
+#define VERSION "2.1.2"
 #define GENERATOR VERSION "-c"
 #define PROGRAM "lll69.analyze.v2"
 #define SEPARATOR "/"
