@@ -12,14 +12,13 @@ import static lll69.analyze.MainActivity.MAX_LEVEL;
 
 import lll69.analyze.v1.AnalyzeService;
 import lll69.analyze.v1.Utils;
-import lll69.analyze.v2.AnalyzeService2;
-import lll69.analyze.v2.AnalyzeThreadNative;
+import lll69.analyze.v2.IAnalyzeThreadNative;
 import lll69.util.Singleton;
 
 public class App extends Application {
     private static App app;
     public ArrayList<AnalyzeService.TaskThread> threadList = new ArrayList<>();
-    public HashMap<String, AnalyzeThreadNative> threadList2 = new HashMap<>();
+    public HashMap<String, IAnalyzeThreadNative> threadList2 = new HashMap<>();
 
     private static final Singleton<StrictMode.VmPolicy> LAX = new Singleton<StrictMode.VmPolicy>() {
         @Override

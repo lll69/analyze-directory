@@ -2,20 +2,16 @@ package lll69.analyze.v2;
 
 import java.util.ArrayList;
 
-public class AnalyzeThreadJson extends AnalyzeThreadNative implements IAnalyzeThreadNative {
+public class AnalyzeThreadJson implements IAnalyzeThreadNative {
     public static final int ENOENT = 2;
     private final GsonData20 data;
     private final ArrayList<FileItemGson> items;
+    private final String path;
 
     public AnalyzeThreadJson(GsonData20 data) {
-        super(data);
+        this.path = data.path;
         this.data = data;
         this.items = data.data;
-        start = end = true;
-    }
-
-    @Override
-    public void run() {
     }
 
     @Override
@@ -52,5 +48,20 @@ public class AnalyzeThreadJson extends AnalyzeThreadNative implements IAnalyzeTh
 
     public char getSeparator(){
         return data.separator.charAt(0);
+    }
+
+    @Override
+    public String getPath() {
+        return path;
+    }
+
+    @Override
+    public boolean isStart() {
+        return true;
+    }
+
+    @Override
+    public boolean isEnd() {
+        return true;
     }
 }

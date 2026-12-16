@@ -258,7 +258,7 @@ public class AnalyzeActivity2 extends AppCompatActivity implements Runnable, Vie
             pathEditorView.setSeparator(separator);
             updatePage();
         } else {
-            AnalyzeThreadNative thread = App.getApp().threadList2.get(path);
+            IAnalyzeThreadNative thread = App.getApp().threadList2.get(path);
             if (thread == null) {
                 startService(new Intent(this, AnalyzeService2.class).putExtra(EXTRA_PATH, path));
             }
@@ -293,8 +293,8 @@ public class AnalyzeActivity2 extends AppCompatActivity implements Runnable, Vie
     public void run() {
         if (thread == null) {
             end = false;
-            for (AnalyzeThreadNative thread : App.getApp().threadList2.values()) {
-                if (thread.path.equals(path)) {
+            for (IAnalyzeThreadNative thread : App.getApp().threadList2.values()) {
+                if (thread.getPath().equals(path)) {
                     this.thread = thread;
                     separator = thread.getSeparator();
                     pathEditorView.setSeparator(separator);

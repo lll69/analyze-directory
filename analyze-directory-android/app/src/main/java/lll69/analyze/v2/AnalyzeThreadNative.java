@@ -20,14 +20,6 @@ public class AnalyzeThreadNative extends Thread implements IAnalyzeThreadNative 
         tempIntArray = new int[TEMP_ARRAY_LEN];
     }
 
-    AnalyzeThreadNative(GsonData20 data) {
-        super("AnalyzeThreadNative");
-        this.path = data.path;
-        analyzer = null;
-        tempLongArray = null;
-        tempIntArray = null;
-    }
-
     @Override
     public void run() {
         start = true;

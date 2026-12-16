@@ -38,7 +38,7 @@ public class AnalyzeService2 extends Service implements Runnable {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        Map<String, AnalyzeThreadNative> threadList = App.getApp().threadList2;
+        Map<String, IAnalyzeThreadNative> threadList = App.getApp().threadList2;
         String path = intent.getStringExtra(EXTRA_PATH);
         if (TextUtils.isEmpty(path))
             path = "/storage/emulated/0";
@@ -59,7 +59,7 @@ public class AnalyzeService2 extends Service implements Runnable {
     }
 
     public void notify(boolean foreground) {
-        for (AnalyzeThreadNative thread : App.getApp().threadList2.values()) {
+        for (IAnalyzeThreadNative thread : App.getApp().threadList2.values()) {
             if (!(thread instanceof TaskThread)) continue;
             TaskThread t = (TaskThread) thread;
             if (t.start) {
