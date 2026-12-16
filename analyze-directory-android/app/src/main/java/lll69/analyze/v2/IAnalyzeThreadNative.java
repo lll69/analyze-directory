@@ -54,4 +54,10 @@ public interface IAnalyzeThreadNative {
      * @return 文件分隔符
      */
     char getSeparator();
+
+    String getPath();
+
+    boolean isStart();
+
+    boolean isEnd();
 }

@@ -14,7 +14,7 @@ import lll69.analyze.R;
 public class PropertyDialogAndroid extends AlertDialog {
     private AnalyzeActivity2 context;
     private FileItem item;
-    private AnalyzeThreadNative thread;
+    private IAnalyzeThreadNative thread;
     private ArrayList<FileItem> items;
     private final String nameString, sizeString, typeString, containsString,
             fileString, dirString, linkString, permString, pathString, depthString, lastModString;
@@ -53,7 +53,7 @@ public class PropertyDialogAndroid extends AlertDialog {
         }
     }
 
-    public void showItem(FileItem item, ArrayList<FileItem> itemList, AnalyzeThreadNative thread) {
+    public void showItem(FileItem item, ArrayList<FileItem> itemList, IAnalyzeThreadNative thread) {
         this.item = item;
         this.items = itemList;
         this.thread = thread;

@@ -42,7 +42,7 @@ public class AnalyzeActivity2 extends AppCompatActivity implements Runnable, Vie
     public static int BIG_FILES_COUNT = 8192;
     public static int DEEP_FILES_COUNT = 8192;
     final ThreadPoolExecutor searchFilesExecutor = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MICROSECONDS, new SynchronousQueue<>(), new ThreadPoolExecutor.DiscardPolicy());
-    AnalyzeThreadNative thread;
+    IAnalyzeThreadNative thread;
     ArrayList<FileItem> items;
     MaterialToolbar toolbar;
     ViewPager pager;
@@ -253,7 +253,7 @@ public class AnalyzeActivity2 extends AppCompatActivity implements Runnable, Vie
                 finish();
                 return;
             }
-            path = this.thread.path;
+            path = this.thread.getPath();
             separator = this.thread.getSeparator();
             pathEditorView.setSeparator(separator);
             updatePage();
@@ -306,7 +306,7 @@ public class AnalyzeActivity2 extends AppCompatActivity implements Runnable, Vie
         }
         if (thread != null) {
             if (!end) {
-                if (thread.end) {
+                if (thread.isEnd()) {
                     end = true;
                     finishAnalyzeNative();
                 }

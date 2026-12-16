@@ -35,6 +35,7 @@ public class AnalyzeThreadNative extends Thread implements IAnalyzeThreadNative 
         end = true;
     }
 
+    @Override
     public void copyItemNumbers(int start, int end, ArrayList<FileItem> out) {
         long[] tempLongArr = tempLongArray;
         int[] tempIntArr = tempIntArray;
@@ -57,21 +58,40 @@ public class AnalyzeThreadNative extends Thread implements IAnalyzeThreadNative 
         }
     }
 
+    @Override
     public FileItem[] copyItems(int start, int len) {
         FileItem[] items = new FileItem[len];
         analyzer.copyItems(items, start, len);
         return items;
     }
 
+    @Override
     public int saveJson(String writePath) {
         return analyzer.saveJson(writePath);
     }
 
+    @Override
     public int getCount() {
         return analyzer.getCount();
     }
 
-    public char getSeparator(){
+    @Override
+    public char getSeparator() {
         return File.separatorChar;
+    }
+
+    @Override
+    public String getPath() {
+        return path;
+    }
+
+    @Override
+    public boolean isStart() {
+        return start;
+    }
+
+    @Override
+    public boolean isEnd() {
+        return end;
     }
 }

@@ -10,15 +10,15 @@ public class Utils2N {
         return item.parent < 0 ? null : items.get(item.parent);
     }
 
-    public static String getPath(AnalyzeThreadNative thread, ArrayList<FileItem> items, FileItem item, boolean endSep) {
+    public static String getPath(IAnalyzeThreadNative thread, ArrayList<FileItem> items, FileItem item, boolean endSep) {
         return getPath(thread, items, item, null, thread.getSeparator(), false, endSep);
     }
 
-    public static String getPath(AnalyzeThreadNative thread, ArrayList<FileItem> items,FileItem item, char separator, boolean endSep) {
+    public static String getPath(IAnalyzeThreadNative thread, ArrayList<FileItem> items,FileItem item, char separator, boolean endSep) {
         return getPath(thread, items, item, null, separator, true, endSep);
     }
 
-    public static String getPath(AnalyzeThreadNative thread, ArrayList<FileItem> items,FileItem item, FileItem base, char separator, boolean replaceSep, boolean endSep) {
+    public static String getPath(IAnalyzeThreadNative thread, ArrayList<FileItem> items,FileItem item, FileItem base, char separator, boolean replaceSep, boolean endSep) {
         String sepStr = String.valueOf(separator);
         ArrayList<FileItem> itemPath = new ArrayList<>();
         while (item != base && item.parent >= 0) {
@@ -27,12 +27,13 @@ public class Utils2N {
         }
         boolean notFirst = false;
         StringBuilder builder = new StringBuilder();
+        String threadPath = thread.getPath();
         if (base == null) {
-            builder.append(replaceSep ? thread.path.replace(thread.getSeparator(), separator) : thread.path);
-            if (endSep && !thread.path.endsWith(sepStr)) builder.append(separator);
+            builder.append(replaceSep ? threadPath.replace(thread.getSeparator(), separator) : threadPath);
+            if (endSep && !threadPath.endsWith(sepStr)) builder.append(separator);
         }
         for (int i = itemPath.size() - 1; i >= 0; i--) {
-            if (!endSep && (notFirst || !thread.path.endsWith(sepStr)))
+            if (!endSep && (notFirst || !threadPath.endsWith(sepStr)))
                 builder.append(separator);
             notFirst = true;
             Object name = itemPath.get(i).name;
