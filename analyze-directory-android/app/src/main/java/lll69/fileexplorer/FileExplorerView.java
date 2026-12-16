@@ -13,6 +13,7 @@ import android.view.View;
 import android.webkit.MimeTypeMap;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -211,8 +212,11 @@ public class FileExplorerView
         intent = Intent.createChooser(intent,
                 context.getString(R.string.open_file));
         intent.putExtra(Intent.EXTRA_ALTERNATE_INTENTS, new Intent(ACTION_VIEW, Uri.fromFile(file), context, OpenWithActivity.class));
-        context.startActivity(intent);
-
+        try {
+            context.startActivity(intent);
+        } catch (RuntimeException e) {
+            Toast.makeText(context, e.toString(), Toast.LENGTH_SHORT).show();
+        }
     }
 
     public void openFile(File file) {
