@@ -2,7 +2,7 @@ package lll69.analyze.v2;
 
 import java.util.ArrayList;
 
-public class AnalyzeThreadJson extends AnalyzeThreadNative {
+public class AnalyzeThreadJson extends AnalyzeThreadNative implements IAnalyzeThreadNative {
     public static final int ENOENT = 2;
     private final GsonData20 data;
     private final ArrayList<FileItemGson> items;

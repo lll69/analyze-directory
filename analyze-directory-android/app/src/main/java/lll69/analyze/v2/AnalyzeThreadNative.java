@@ -3,7 +3,7 @@ package lll69.analyze.v2;
 import java.io.File;
 import java.util.ArrayList;
 
-public class AnalyzeThreadNative extends Thread {
+public class AnalyzeThreadNative extends Thread implements IAnalyzeThreadNative {
     private static final int TEMP_ARRAY_LEN = 1000;
     public volatile boolean start = false, end = false;
     private final AnalyzeNative2 analyzer;
