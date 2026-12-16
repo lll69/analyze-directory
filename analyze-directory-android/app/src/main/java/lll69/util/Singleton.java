@@ -1,4 +1,4 @@
-package lll69.fileexplorer;
+package lll69.util;
 
 public abstract class Singleton<T> {
     private volatile T mInstance;

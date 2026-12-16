@@ -8,7 +8,6 @@ import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
 import android.os.AsyncTask;
 import android.text.TextUtils;
-import android.util.Singleton;
 import android.view.View;
 import android.webkit.MimeTypeMap;
 import android.widget.CheckBox;
@@ -29,6 +28,7 @@ import androidx.core.content.ContextCompat;
 import androidx.core.widget.ImageViewCompat;
 
 import lll69.analyze.R;
+import lll69.util.Singleton;
 
 public class FilesAdapter extends BaseTextAdapter<FilesAdapter.ItemHolder, FilesAdapter.ItemInfo> implements BaseAdapter.OnItemLongClickListener {
     public static final String TAG = "FilesAdapter";
