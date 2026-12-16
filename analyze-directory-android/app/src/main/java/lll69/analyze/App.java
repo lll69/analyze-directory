@@ -14,11 +14,19 @@ import lll69.analyze.v1.AnalyzeService;
 import lll69.analyze.v1.Utils;
 import lll69.analyze.v2.AnalyzeService2;
 import lll69.analyze.v2.AnalyzeThreadNative;
+import lll69.util.Singleton;
 
 public class App extends Application {
     private static App app;
     public ArrayList<AnalyzeService.TaskThread> threadList = new ArrayList<>();
     public HashMap<String, AnalyzeThreadNative> threadList2 = new HashMap<>();
+
+    private static final Singleton<StrictMode.VmPolicy> LAX = new Singleton<StrictMode.VmPolicy>() {
+        @Override
+        protected StrictMode.VmPolicy create() {
+            return new StrictMode.VmPolicy.Builder().build();
+        }
+    };
 
     @Override
     public void onCreate() {
@@ -35,8 +43,9 @@ public class App extends Application {
     public static void disableStrictMode() {
         // file:// Uri
         try {
-            if (StrictMode.getVmPolicy() != StrictMode.VmPolicy.LAX)
-                StrictMode.setVmPolicy(StrictMode.VmPolicy.LAX);
+            StrictMode.VmPolicy laxPolicy = LAX.get();
+            if (StrictMode.getVmPolicy() != laxPolicy)
+                StrictMode.setVmPolicy(laxPolicy);
         } catch (Throwable e) {
             e.printStackTrace();
         }
