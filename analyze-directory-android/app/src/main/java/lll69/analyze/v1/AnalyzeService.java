@@ -90,7 +90,7 @@ public class AnalyzeService extends Service implements Runnable {
 
         public TaskThread(int startId) {
             this.startId = startId;
-            notify = new NotificationCompat.Builder(AnalyzeService.this, NOTIFY).setSmallIcon(R.mipmap.ic_launcher_round);
+            notify = new NotificationCompat.Builder(AnalyzeService.this, NOTIFY).setSmallIcon(R.drawable.ic_folder_white_24dp);
         }
 
         @Override
