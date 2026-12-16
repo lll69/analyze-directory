@@ -1,6 +1,7 @@
 package lll69.analyze.v2;
 
 import android.content.Context;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
@@ -8,6 +9,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import androidx.viewpager.widget.PagerAdapter;
+
 import lll69.analyze.R;
 
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
@@ -20,13 +22,18 @@ public class PageAdapter extends PagerAdapter {
     final RecyclerView fileList, bigFiles, deepFiles, searchFiles;
     final SwipeRefreshLayout[] refreshViews = new SwipeRefreshLayout[TITLES.length];
 
+    private RecyclerView newRecyclerViewWithScrollBars(LayoutInflater inflater) {
+        return (RecyclerView) inflater.inflate(R.layout.recycler_view_with_scroll, null);
+    }
+
     public PageAdapter(Context context) {
         this.context = context;
         placeholder = new View(context);
-        fileList = new RecyclerView(context);
-        bigFiles = new RecyclerView(context);
-        deepFiles = new RecyclerView(context);
-        searchFiles = new RecyclerView(context);
+        LayoutInflater inflater = LayoutInflater.from(context);
+        fileList = newRecyclerViewWithScrollBars(inflater);
+        bigFiles = newRecyclerViewWithScrollBars(inflater);
+        deepFiles = newRecyclerViewWithScrollBars(inflater);
+        searchFiles = newRecyclerViewWithScrollBars(inflater);
         for (int i = 0; i < TITLES.length; i++) {
             SwipeRefreshLayout sw = new SwipeRefreshLayout(context);
             refreshViews[i] = sw;
