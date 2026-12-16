@@ -1,8 +1,10 @@
 package lll69.analyze;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.ActionMode;
 import android.view.View;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -24,7 +26,7 @@ public final class CrashActivity extends Activity {
             e.printStackTrace();
         }
         ScrollView sv = new ScrollView(this);
-        TextView tv = new TextView(this);
+        TextView tv = new CrashTextView(this);
         tv.setLayoutParams(new ScrollView.LayoutParams(MATCH_PARENT, WRAP_CONTENT));
         sv.addView(tv);
         setContentView(sv);
@@ -61,6 +63,18 @@ public final class CrashActivity extends Activity {
             }
         } catch (Throwable e) {
             e.printStackTrace();
+        }
+    }
+
+    @SuppressWarnings("AppCompatCustomView")
+    private static class CrashTextView extends TextView {
+        public CrashTextView(Context context) {
+            super(context);
+        }
+
+        @Override
+        public ActionMode startActionMode(ActionMode.Callback callback, int type) {
+            return super.startActionMode(callback, ActionMode.TYPE_PRIMARY);
         }
     }
 }

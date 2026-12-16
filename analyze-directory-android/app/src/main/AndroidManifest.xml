@@ -27,6 +27,12 @@
             android:label="@string/analyze"
             android:theme="@style/AppTheme.NoActionBar" />
         <activity
+            android:name=".CrashActivity"
+            android:label="@string/crash_title"
+            android:theme="@android:style/Theme.Dialog"
+            android:enabled="true"
+            android:exported="false" />
+        <activity
             android:name=".v2.AnalyzeActivity2"
             android:label="@string/analyze"
             android:theme="@style/AppTheme.NoActionBar" />

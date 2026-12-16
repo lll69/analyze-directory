@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">文件夹分析</string>
     <string name="analyze">分析</string>
+    <string name="crash_title">文件夹分析 崩溃了</string>
     <string name="crash_info">错误信息:\n</string>
     <string name="choose_directory">选择文件夹</string>
     <string name="set_max_level">设置最大层级</string>
