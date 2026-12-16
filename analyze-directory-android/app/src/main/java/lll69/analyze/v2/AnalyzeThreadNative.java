@@ -58,8 +58,9 @@ public class AnalyzeThreadNative extends Thread implements IAnalyzeThreadNative 
     }
 
     @Override
-    public int saveJson(String writePath) {
-        return analyzer.saveJson(writePath);
+    public Exception saveJson(String writePath) {
+        int result = analyzer.saveJson(writePath);
+        return result == 0 ? null : new AnalyzeNative2.ErrnoException(result);
     }
 
     @Override

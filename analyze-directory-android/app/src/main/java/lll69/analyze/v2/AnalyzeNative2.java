@@ -142,6 +142,7 @@ public class AnalyzeNative2 {
         super.finalize();
     }
 
+    // used by native
     @Keep
     private CharSequence createNativeString(int itemIndex) {
         return new NativeString(itemIndex);
@@ -191,6 +192,15 @@ public class AnalyzeNative2 {
         @Override
         public boolean equals(Object obj) {
             return obj == this || (obj instanceof NativeString && ((NativeString) obj).itemIndex == itemIndex);
+        }
+    }
+
+    public static class ErrnoException extends RuntimeException {
+        public final int errno;
+
+        public ErrnoException(int errno) {
+            super(errno + " (" + strError(errno) + ')');
+            this.errno = errno;
         }
     }
 }

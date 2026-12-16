@@ -41,9 +41,9 @@ public interface IAnalyzeThreadNative {
      * 保存JSON
      *
      * @param writePath 写入JSON路径
-     * @return 成功为0
+     * @return 成功为null
      */
-    int saveJson(String writePath);
+    Exception saveJson(String writePath);
 
     /**
      * @return 项目总数

@@ -680,18 +680,19 @@ public class AnalyzeActivity2 extends AppCompatActivity implements Runnable, Vie
                             saveDir = getFilesDir();
                         }
                         File savedDir = saveDir;
-                        int result = thread.saveJson(new File(savedDir,
+                        Exception result = thread.saveJson(new File(savedDir,
                                 System.currentTimeMillis() + ".json").getPath());
                         runOnUiThread(new Runnable() {
                             @Override
                             public void run() {
                                 d.dismiss();
-                                if (result == 0) {
+                                if (result == null) {
                                     Toast.makeText(AnalyzeActivity2.this, getString(R.string.save_success,
                                             String.valueOf(savedDir)), Toast.LENGTH_LONG).show();
                                 } else {
                                     Toast.makeText(AnalyzeActivity2.this, getString(R.string.save_failed,
-                                            result, AnalyzeNative2.strError(result), String.valueOf(savedDir)), Toast.LENGTH_SHORT).show();
+                                            result instanceof AnalyzeNative2.ErrnoException ? result.getMessage() : String.valueOf(result),
+                                            String.valueOf(savedDir)), Toast.LENGTH_SHORT).show();
                                 }
                             }
                         });

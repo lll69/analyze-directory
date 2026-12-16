@@ -32,7 +32,7 @@
     <string name="save">保存</string>
     <string name="save_json">结果导出到 JSON 文件</string>
     <string name="save_success">成功保存到 %s</string>
-    <string name="save_failed">保存失败: %d (%s) 到 %s</string>
+    <string name="save_failed">保存失败: %s 到 %s</string>
     <string name="copy_file_name">复制文件名</string>
     <string name="copy_full_path">复制完整路径</string>
     <string name="copy_permission_format">复制 %s</string>

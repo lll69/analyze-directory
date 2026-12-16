@@ -37,8 +37,8 @@ public class AnalyzeThreadJson implements IAnalyzeThreadNative {
     }
 
     @Override
-    public int saveJson(String writePath) {
-        return ENOENT;
+    public Exception saveJson(String writePath) {
+        return new AnalyzeNative2.ErrnoException(ENOENT);
     }
 
     @Override
