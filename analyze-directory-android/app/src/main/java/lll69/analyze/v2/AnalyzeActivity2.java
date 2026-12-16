@@ -675,7 +675,12 @@ public class AnalyzeActivity2 extends AppCompatActivity implements Runnable, Vie
                 new Thread() {
                     @Override
                     public void run() {
-                        int result = thread.saveJson(new File(getExternalFilesDir(null),
+                        File saveDir = getExternalFilesDir(null);
+                        if (saveDir == null) {
+                            saveDir = getFilesDir();
+                        }
+                        File savedDir = saveDir;
+                        int result = thread.saveJson(new File(savedDir,
                                 System.currentTimeMillis() + ".json").getPath());
                         runOnUiThread(new Runnable() {
                             @Override
@@ -683,10 +688,10 @@ public class AnalyzeActivity2 extends AppCompatActivity implements Runnable, Vie
                                 d.dismiss();
                                 if (result == 0) {
                                     Toast.makeText(AnalyzeActivity2.this, getString(R.string.save_success,
-                                            String.valueOf(getExternalFilesDir(null))), Toast.LENGTH_LONG).show();
+                                            String.valueOf(savedDir)), Toast.LENGTH_LONG).show();
                                 } else {
                                     Toast.makeText(AnalyzeActivity2.this, getString(R.string.save_failed,
-                                            result, AnalyzeNative2.strError(result)), Toast.LENGTH_SHORT).show();
+                                            result, AnalyzeNative2.strError(result), String.valueOf(savedDir)), Toast.LENGTH_SHORT).show();
                                 }
                             }
                         });
