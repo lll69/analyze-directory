@@ -20,6 +20,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Process;
 import android.text.method.ScrollingMovementMethod;
 import android.view.ActionMode;
 import android.view.View;
@@ -82,18 +83,29 @@ public final class CrashActivity extends Activity {
             if (infoOrigin == null) {
                 tv.setTextIsSelectable(true);
             } else {
-                tv.setOnLongClickListener(new View.OnLongClickListener() {
+                tv.setOnClickListener(new View.OnClickListener() {
                     @Override
-                    public boolean onLongClick(View v) {
+                    public void onClick(View v) {
+                        tv.setOnClickListener(null);
                         tv.setOnLongClickListener(null);
                         tv.setText(infoOrigin);
                         tv.setTextIsSelectable(true);
-                        return true;
                     }
                 });
             }
         } catch (Throwable e) {
             e.printStackTrace();
+        }
+        try {
+            tv.setOnLongClickListener(new View.OnLongClickListener() {
+                @Override
+                public boolean onLongClick(View v) {
+                    System.exit(-1);
+                    Process.killProcess(Process.myPid());
+                    throw new InternalError();
+                }
+            });
+        } catch (OutOfMemoryError ignored) {
         }
     }
 

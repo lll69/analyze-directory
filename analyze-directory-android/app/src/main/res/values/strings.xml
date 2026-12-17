@@ -2,7 +2,7 @@
     <string name="app_name">文件夹分析</string>
     <string name="analyze">分析</string>
     <string name="crash_title">文件夹分析 崩溃了</string>
-    <string name="crash_info">错误信息:\n</string>
+    <string name="crash_info">长按强制退出 / 点击查看错误信息:\n</string>
     <string name="choose_directory">选择文件夹</string>
     <string name="analyze_ui_v1_enter">旧版分析界面 (v1)</string>
     <string name="set_max_level_v1">设置最大层级 (v1)</string>
