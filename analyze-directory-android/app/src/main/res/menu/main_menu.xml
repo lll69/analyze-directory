@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:visible="false" android:id="@+id/settings" android:title="@string/set_max_level" />
+    <item
+        android:id="@+id/set_enter_v1"
+        android:checkable="true"
+        android:title="@string/analyze_ui_v1_enter" />
+    <item
+        android:id="@+id/set_max_level_v1"
+        android:title="@string/set_max_level_v1" />
 </menu>

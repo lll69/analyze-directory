@@ -28,6 +28,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
+import lll69.analyze.v1.AnalyzeActivity;
 import lll69.analyze.v1.Utils;
 import lll69.analyze.v2.AnalyzeActivity2;
 import lll69.analyze.v2.AnalyzeService2;
@@ -50,6 +51,7 @@ public class MainActivity extends AppCompatActivity implements AdapterView.OnIte
     ListView listView;
     ArrayList<String> items;
     String pathToRequestPermission;
+    boolean useV1;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -150,7 +152,7 @@ public class MainActivity extends AppCompatActivity implements AdapterView.OnIte
                             File f = new File(p.getPath());
                             assertion(f.canRead());
                             f.listFiles();
-                            startActivity(new Intent(this, AnalyzeActivity2.class)
+                            startActivity(new Intent(this, useV1 ? AnalyzeActivity.class : AnalyzeActivity2.class)
                                     .putExtra(AnalyzeService2.EXTRA_PATH, f.getPath()));
                         } catch (Throwable e) {
                             e.printStackTrace();
@@ -167,7 +169,7 @@ public class MainActivity extends AppCompatActivity implements AdapterView.OnIte
             ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText(null, command));
             Toast.makeText(this, getString(R.string.copied_format, command), Toast.LENGTH_SHORT).show();
         } else {
-            startActivity(new Intent(this, AnalyzeActivity2.class)
+            startActivity(new Intent(this, useV1 ? AnalyzeActivity.class : AnalyzeActivity2.class)
                     .putExtra(AnalyzeService2.EXTRA_PATH, path));
         }
     }
@@ -175,14 +177,18 @@ public class MainActivity extends AppCompatActivity implements AdapterView.OnIte
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.main_menu, menu);
+        menu.findItem(R.id.set_enter_v1).setChecked(useV1);
         return true;
     }
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         switch (item.getItemId()) {
-            case R.id.settings:
+            case R.id.set_max_level_v1:
                 openSettings();
+                break;
+            case R.id.set_enter_v1:
+                item.setChecked(useV1 = !item.isChecked());
                 break;
             default:
                 return false;
