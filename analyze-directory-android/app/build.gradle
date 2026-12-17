@@ -8,8 +8,8 @@ android {
         applicationId "lll69.analyze"
         minSdkVersion 16
         targetSdkVersion 26
-        versionCode 5
-        versionName "2.1.2"
+        versionCode 6
+        versionName "2.1.3"
     }
 
     buildTypes {
