@@ -88,7 +88,7 @@ public final class CrashActivity extends Activity {
     }
 
     @SuppressWarnings("AppCompatCustomView")
-    private static class CrashTextView extends TextView {
+    private static final class CrashTextView extends TextView {
         public CrashTextView(Context context) {
             super(context);
         }

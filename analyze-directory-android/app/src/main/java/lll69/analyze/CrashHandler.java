@@ -9,17 +9,41 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.HashMap;
 
+import lll69.util.Singleton;
+
 public final class CrashHandler implements Thread.UncaughtExceptionHandler {
+    public static final String TAG = "CrashHandler";
+    public final Thread.UncaughtExceptionHandler originalHandler;
     static final HashMap<Integer, ANRThread> anrThreads = new HashMap<>();
+
+    private static final Singleton<CrashHandler> SINGLETON = new Singleton<CrashHandler>() {
+        @Override
+        protected CrashHandler create() {
+            Thread.UncaughtExceptionHandler handler = Thread.getDefaultUncaughtExceptionHandler();
+            while (handler instanceof CrashHandler) {
+                handler = ((CrashHandler) handler).originalHandler;
+            }
+            return new CrashHandler(handler);
+        }
+    };
+
+    public static CrashHandler getInstance() {
+        return SINGLETON.get();
+    }
+
+    private CrashHandler(Thread.UncaughtExceptionHandler originalHandler) {
+        this.originalHandler = originalHandler;
+    }
 
     @Override
     public void uncaughtException(Thread t, Throwable e) {
         final Looper looper = Looper.getMainLooper();
         if (t != looper.getThread()) {
-            e.printStackTrace();
+            Log.e(TAG, "", e);
             return;
         }
         while (e != null) {
+            if (e instanceof OutOfMemoryError) releaseMemory();
             int hash = handleANR(t, e);
             handleCrash(t, e, hash);
             e = null;
@@ -49,12 +73,22 @@ public final class CrashHandler implements Thread.UncaughtExceptionHandler {
     }
 
     int handleANR(Thread t, Throwable e) {
-        final ANRThread thread = new ANRThread(t);
+        final ANRThread thread = new ANRThread(t, e, originalHandler);
         synchronized (anrThreads) {
             anrThreads.put(thread.hash, thread);
         }
         thread.start();
         return thread.hash;
+    }
+
+    void releaseMemory() {
+        try {
+            App app = App.getApp();
+            app.threadList.clear();
+            app.threadList2.clear();
+            System.gc();
+        } catch (Throwable ignored) {
+        }
     }
 
     static void handledANR(int hash) {
@@ -65,12 +99,16 @@ public final class CrashHandler implements Thread.UncaughtExceptionHandler {
     }
 
     private static class ANRThread extends Thread {
+        final Thread.UncaughtExceptionHandler originalHandler;
         boolean handled;
         final Thread baseThread;
+        final Throwable cause;
         final int hash;
 
-        ANRThread(Thread baseThread) {
+        ANRThread(Thread baseThread, Throwable cause, Thread.UncaughtExceptionHandler originalHandler) {
             this.baseThread = baseThread;
+            this.cause = cause;
+            this.originalHandler = originalHandler;
             this.hash = hashCode();
         }
 
@@ -91,9 +129,8 @@ public final class CrashHandler implements Thread.UncaughtExceptionHandler {
                 anrThreads.remove(hash);
             }
             if (handled) return;
-            Log.e("CrashHandler", "The app stopped responding because of an exception.");
-            System.exit(-1);
-            Process.killProcess(Process.myPid());
+            Log.e(TAG, "The app stopped responding because of an exception.");
+            originalHandler.uncaughtException(baseThread, cause);
             throw new InternalError();
         }
     }

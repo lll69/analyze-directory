@@ -31,7 +31,7 @@ public class App extends Application {
     public void onCreate() {
         super.onCreate();
         app = this;
-        Thread.setDefaultUncaughtExceptionHandler(new CrashHandler());
+        Thread.setDefaultUncaughtExceptionHandler(CrashHandler.getInstance());
         disableStrictMode();
         Utils.setMaxLevel(App.readIntPref(this, MAX_LEVEL, Integer.MAX_VALUE));
     }
