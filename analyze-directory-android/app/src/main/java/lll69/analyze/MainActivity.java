@@ -2,6 +2,7 @@ package lll69.analyze;
 
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.DialogInterface;
@@ -40,6 +41,7 @@ import static android.os.Build.VERSION_CODES.O;
 import static lll69.analyze.App.assertion;
 
 public class MainActivity extends AppCompatActivity implements AdapterView.OnItemClickListener {
+    private static final int REQUEST_ANALYZE = 1;
     public static final String MAX_LEVEL = "max_level";
     public static final String CHOOSE = "choose";
     public static final String NOTIFY = "notify";
@@ -47,6 +49,7 @@ public class MainActivity extends AppCompatActivity implements AdapterView.OnIte
     public static final String COPY_COMMAND = "copy_command";
     ListView listView;
     ArrayList<String> items;
+    String pathToRequestPermission;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -92,11 +95,8 @@ public class MainActivity extends AppCompatActivity implements AdapterView.OnIte
         }
         try {
             if (ContextCompat.checkSelfPermission(this, READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-                if (ActivityCompat.shouldShowRequestPermissionRationale(this, READ_EXTERNAL_STORAGE)) {
-                    startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).setData(Uri.parse("package:" + BuildConfig.APPLICATION_ID)));
-                } else {
-                    ActivityCompat.requestPermissions(this, new String[]{READ_EXTERNAL_STORAGE}, 0);
-                }
+                pathToRequestPermission = path;
+                ActivityCompat.requestPermissions(this, new String[]{READ_EXTERNAL_STORAGE}, REQUEST_ANALYZE);
                 Toast.makeText(this, getString(R.string.grant_permission,
                         getPackageManager().getPermissionGroupInfo(STORAGE, 0)
                                 .loadLabel(getPackageManager())), Toast.LENGTH_SHORT).show();
@@ -105,6 +105,26 @@ public class MainActivity extends AppCompatActivity implements AdapterView.OnIte
             }
         } catch (Exception e) {
             e.printStackTrace();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_ANALYZE) {
+            if (ContextCompat.checkSelfPermission(this, READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                if (ActivityCompat.shouldShowRequestPermissionRationale(this, READ_EXTERNAL_STORAGE)) {
+                    try {
+                        Toast.makeText(this, getString(R.string.grant_permission,
+                                getPackageManager().getPermissionGroupInfo(STORAGE, 0)
+                                        .loadLabel(getPackageManager())), Toast.LENGTH_SHORT).show();
+                        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).setData(Uri.parse("package:" + BuildConfig.APPLICATION_ID)));
+                    } catch (Exception ignored) {
+                    }
+                }
+            } else if (pathToRequestPermission != null) {
+                open(pathToRequestPermission);
+            }
         }
     }
 
