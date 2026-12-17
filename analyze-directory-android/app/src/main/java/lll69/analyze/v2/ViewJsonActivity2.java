@@ -4,6 +4,7 @@ import android.app.ProgressDialog;
 import android.content.*;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Message;
 import android.os.ParcelFileDescriptor;
@@ -12,6 +13,8 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -39,8 +42,13 @@ import androidx.recyclerview.widget.RecyclerView;
 import lll69.analyze.v2.AnalyzeService2;
 import lll69.analyze.App;
 import lll69.analyze.R;
+import lll69.fileexplorer.FileExplorerView;
+import lll69.fileexplorer.FolderPath;
+import lll69.fileexplorer.OnFileClickListener;
 
 public class ViewJsonActivity2 extends AppCompatActivity {
+    private static final int REQUEST_OLD = 1;
+    private static final int REQUEST_NEW = 2;
     RecyclerView recyclerView;
     Adapter adapter;
     GsonData20 data;
@@ -52,11 +60,12 @@ public class ViewJsonActivity2 extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_view2);
         setSupportActionBar(findViewById(R.id.toolbar));
+        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         recyclerView = findViewById(R.id.recyclerView);
         adapter = new Adapter(this, Collections.emptyList());
         recyclerView.setAdapter(adapter);
         recyclerView.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.VERTICAL, false));
-        openJson();
+        openJsonNew();
     }
 
     @Override
@@ -69,10 +78,13 @@ public class ViewJsonActivity2 extends AppCompatActivity {
     public boolean onOptionsItemSelected(MenuItem item) {
         switch (item.getItemId()) {
             case R.id.open_json:
-                openJson();
+                openJsonNew();
                 break;
             case R.id.view_new:
                 viewNew();
+                break;
+            case android.R.id.home:
+                finish();
                 break;
         }
         return true;
@@ -87,12 +99,44 @@ public class ViewJsonActivity2 extends AppCompatActivity {
         }
     }
 
-    private void openJson() {
-        startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_DEFAULT), 1);
+    void openJson() {
+        startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_DEFAULT), REQUEST_OLD);
+    }
+
+    private void openJsonNew() {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        HorizontalScrollView scrollView = new HorizontalScrollView(this);
+        FolderPath p = new FolderPath(this);
+        scrollView.addView(p);
+        scrollView.setFillViewport(true);
+        l.addView(scrollView);
+        p.setPath(Environment.getExternalStorageDirectory() + "/");
+        p.setOnClickListener(new FolderPath.InputPathListener(this));
+        FileExplorerView v = new FileExplorerView(this);
+        l.addView(v);
+        v.bind(p);
+        v.onRefresh();
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setView(l)
+                .setPositiveButton(R.string.system, (d, w) -> {
+                    startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_DEFAULT), REQUEST_NEW);
+                })
+                .setNegativeButton(R.string.old_version, (d, w) -> openJson())
+                .setNeutralButton(R.string.cancel, null)
+                .create();
+        v.setFileClickListener(new OnFileClickListener() {
+            @Override
+            public void onFileClick(File file) {
+                dialog.dismiss();
+                openGzOptionDialog(Uri.fromFile(file), true);
+            }
+        });
+        dialog.show();
     }
 
     @SuppressWarnings("HandlerLeak")
-    private void loadJson(Uri uri, boolean isGz) {
+    private void loadJson(Uri uri, boolean isGz, boolean isNew) {
         final InputStreamWithProgress in;
         final long size;
         final ProgressDialog dialog = new ProgressDialog(this);
@@ -103,7 +147,7 @@ public class ViewJsonActivity2 extends AppCompatActivity {
             ParcelFileDescriptor pfd = getContentResolver().openFileDescriptor(uri, "r");
             size = pfd.getStatSize();
             in = new InputStreamWithProgress(new ParcelFileDescriptor.AutoCloseInputStream(pfd));
-        } catch (FileNotFoundException e) {
+        } catch (FileNotFoundException | NullPointerException e) {
             e.printStackTrace();
             Toast.makeText(this, getString(R.string.error) + '\n' + e, Toast.LENGTH_SHORT).show();
             return;
@@ -146,6 +190,12 @@ public class ViewJsonActivity2 extends AppCompatActivity {
                     case 3:
                         onReadData((GsonData20) msg.obj);
                         break;
+                    case 4:
+                        onReadData((ReadJson20) msg.obj);
+                        break;
+                    case 5:
+                        Toast.makeText(ViewJsonActivity2.this, getString(R.string.json_error_version, msg.obj), Toast.LENGTH_SHORT).show();
+                        break;
                 }
             }
         };
@@ -154,15 +204,28 @@ public class ViewJsonActivity2 extends AppCompatActivity {
         new Thread() {
             @Override
             public void run() {
-                GsonData20 readData;
                 try {
                     InputStream wrappedIn = isGz ? new GZIPInputStream(in) : in;
                     InputStreamReader ir = new InputStreamReader(wrappedIn, Charset.forName("UTF-8"));
-                    readData = new Gson().fromJson(ir, GsonData20.class);
+                    if (isNew) {
+                        ReadJson20 readData = new ReadJson20();
+                        int result = readData.read(ir);
+                        switch (result) {
+                            case ReadJson20.READ_SUCCESS:
+                                handler.obtainMessage(4, readData).sendToTarget();
+                                break;
+                            case ReadJson20.READ_VERSION_1:
+                            case ReadJson20.READ_UNSUPPORTED_VERSION:
+                                handler.obtainMessage(5, readData.version).sendToTarget();
+                                break;
+                        }
+                    } else {
+                        GsonData20 readData = new Gson().fromJson(ir, GsonData20.class);
+                        handler.obtainMessage(3, readData).sendToTarget();
+                    }
                 } catch (JsonParseException | IOException e) {
                     in.progress = size;
                     handler.obtainMessage(2, e).sendToTarget();
-                    return;
                 } finally {
                     try {
                         in.close();
@@ -170,7 +233,6 @@ public class ViewJsonActivity2 extends AppCompatActivity {
                         handler.obtainMessage(2, e).sendToTarget();
                     }
                 }
-                handler.obtainMessage(3, readData).sendToTarget();
             }
         }.start();
     }
@@ -190,26 +252,38 @@ public class ViewJsonActivity2 extends AppCompatActivity {
         displayItem(data.data.get(0));
     }
 
+    void onReadData(ReadJson20 data) {
+        String randomPath = "./\0/" + Math.random();
+        App.getApp().threadList2.put(randomPath, new AnalyzeThreadJson20(data));
+        startActivity(new Intent(this, AnalyzeActivity2.class).putExtra(AnalyzeActivity2.EXTRA_IS_VIEW_JSON, true)
+                .putExtra(AnalyzeService2.EXTRA_PATH, randomPath));
+    }
+
+    private void openGzOptionDialog(Uri uri, boolean isNew) {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.load_json_v2)
+                .setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, new String[]{
+                        getString(R.string.load_json_as_json),
+                        getString(R.string.load_json_as_gz),
+                }), new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialogInterface, int i) {
+                        if (i == 0) {
+                            loadJson(uri, false, isNew);
+                        } else if (i == 1) {
+                            loadJson(uri, true, isNew);
+                        }
+                    }
+                })
+                .show();
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == 1 && resultCode == RESULT_OK) {
+        if ((requestCode == REQUEST_OLD || requestCode == REQUEST_NEW) && resultCode == RESULT_OK) {
             Uri uri = data.getData();
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.load_json_v2)
-                    .setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, new String[]{
-                            getString(R.string.load_json_as_json),
-                            getString(R.string.load_json_as_gz),
-                    }), new DialogInterface.OnClickListener() {
-                        @Override
-                        public void onClick(DialogInterface dialogInterface, int i) {
-                            if (i == 0)
-                                loadJson(uri, false);
-                            else if (i == 1)
-                                loadJson(uri, true);
-                        }
-                    })
-                    .show();
+            openGzOptionDialog(uri, requestCode == REQUEST_NEW);
         }
     }
 

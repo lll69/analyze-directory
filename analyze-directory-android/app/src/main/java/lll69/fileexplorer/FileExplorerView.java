@@ -52,6 +52,7 @@ public class FileExplorerView
     private final SwipeRefreshLayout refresh;
     private FolderPath pathView = null;
     private ColorStateList textColor;
+    private OnFileClickListener fileClickListener;
 
     public FileExplorerView(@NonNull Context context) {
         this(context, null);
@@ -197,12 +198,18 @@ public class FileExplorerView
     public void onItemClick(View item, int position, long id) {
         File file = adapter.getItem(position).file;
         if (!file.isDirectory()) {
-            openFile(file);
+            if (fileClickListener != null)
+                fileClickListener.onFileClick(file);
+            else
+                openFile(file);
             return;
         }
         if (pathView != null)
             pathView.setPath(file.getPath());
+    }
 
+    public void setFileClickListener(OnFileClickListener fileClickListener) {
+        this.fileClickListener = fileClickListener;
     }
 
     public static void openFile(Context context, File file) {

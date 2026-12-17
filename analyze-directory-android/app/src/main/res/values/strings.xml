@@ -18,6 +18,8 @@
     <string name="internal_storage_android_data">存储/Android/data</string>
     <string name="input_path">输入路径</string>
     <string name="paste">粘贴</string>
+    <string name="system">系统</string>
+    <string name="old_version">旧版</string>
     <string name="ok">确定</string>
     <string name="cancel">取消</string>
     <string name="yes">是</string>
@@ -71,7 +73,7 @@
     <string name="exit_alert">确定退出？</string>
     <string name="show_all_alert">是否要展示全部文件？</string>
     <string name="json_error_no_data">错误: 没有数据</string>
-    <string name="json_error_version">错误: JSON版本%s不支持</string>
+    <string name="json_error_version">错误: JSON版本 %s 不支持</string>
     <string name="load_json">打开JSON</string>
     <string name="load_json_v2">打开 json/json.gz (v2.0)</string>
     <string name="view_json_new">打开新版界面</string>
