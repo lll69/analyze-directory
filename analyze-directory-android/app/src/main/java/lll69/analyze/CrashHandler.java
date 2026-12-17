@@ -66,7 +66,8 @@ public final class CrashHandler implements Thread.UncaughtExceptionHandler {
                     .putExtra(CrashActivity.EXTRA_IS_CRASH, true)
                     .putExtra(CrashActivity.EXTRA_INFO, info)
                     .putExtra(CrashActivity.EXTRA_SUMMARY, e.toString())
-                    .putExtra(CrashActivity.EXTRA_HASH, hash));
+                    .putExtra(CrashActivity.EXTRA_HASH, hash)
+                    .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (Throwable th) {
             th.printStackTrace();
         }
