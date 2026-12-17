@@ -348,7 +348,7 @@ public class AnalyzeThread extends Thread {
             System.out.print(desc);
         }
         System.out.println("\n分析完成,写入文件");
-        GsonData20 data = new GsonData20(Utils2.VERSION);
+        GsonData20 data = new GsonData20(Utils2.VERSION + "-j");
         data.path = dir.getPath();
         data.data = new ArrayList<>();
         for (FileItem fi : thread.items) {

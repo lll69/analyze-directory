@@ -772,7 +772,7 @@ public class AnalyzeFrame extends JFrame implements IAnalyzeFrame, PathEditor.On
                     //d.stream = ot;
                     BufferedOutputStream bo = new BufferedOutputStream(fo);
                     OutputStreamWriter ow = new OutputStreamWriter(bo, StandardCharsets.UTF_8);
-                    GsonData20 data = new GsonData20(Utils2.VERSION);
+                    GsonData20 data = new GsonData20(Utils2.VERSION + "-j");
                     data.path = thread.file;
                     FileItem[] items = thread.items.toArray(EMPTY_FILE_ITEM);
                     data.data = new ArrayList<>(items.length);
@@ -821,7 +821,7 @@ public class AnalyzeFrame extends JFrame implements IAnalyzeFrame, PathEditor.On
                     d.stream = ot;
                     BufferedOutputStream bo = new BufferedOutputStream(ot);
                     OutputStreamWriter ow = new OutputStreamWriter(bo, StandardCharsets.UTF_8);
-                    SaveJson20 writer = new SaveJson20(Utils2.VERSION);
+                    SaveJson20 writer = new SaveJson20(Utils2.VERSION + "-j");
                     writer.path = thread.file;
                     writer.items = thread.items;
                     writer.write(ow);
@@ -853,7 +853,7 @@ public class AnalyzeFrame extends JFrame implements IAnalyzeFrame, PathEditor.On
                     //d.stream = ot;
                     BufferedOutputStream bo = new BufferedOutputStream(fo);
                     OutputStreamWriter ow = new OutputStreamWriter(bo, StandardCharsets.UTF_8);
-                    SaveJson20 writer = new SaveJson20(Utils2.VERSION);
+                    SaveJson20 writer = new SaveJson20(Utils2.VERSION + "-j");
                     writer.path = thread.file;
                     writer.items = thread.items;
                     writer.write(ow);
