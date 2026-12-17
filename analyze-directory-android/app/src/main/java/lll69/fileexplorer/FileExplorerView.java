@@ -148,6 +148,8 @@ public class FileExplorerView
             list.add(adapter.new ItemInfo(new File("/sdcard")));
             list.add(adapter.new ItemInfo(new File("/storage")));
             list.add(adapter.new ItemInfo(new File("/system")));
+        } else if (path.equals("/storage")) {
+            list.add(adapter.new ItemInfo(new File("/storage/emulated")));
         } else if (path.equals("/storage/emulated")) {
             list.add(adapter.new ItemInfo(new File("/storage/emulated/0")));
         } else if (path.equals("/data")) {
@@ -161,7 +163,7 @@ public class FileExplorerView
             List<ApplicationInfo> apps = getContext().getPackageManager().getInstalledApplications(0);
             for (ApplicationInfo app : apps) {
                 File apk = new File(app.sourceDir).getParentFile();
-                if (apk.getParentFile().equals(f) && apk.exists())
+                if (apk.exists())
                     list.add(adapter.new ItemInfo(apk));
             }
         } else if (path.equals("/data/user")) {
