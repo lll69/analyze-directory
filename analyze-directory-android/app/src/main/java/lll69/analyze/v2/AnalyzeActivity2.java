@@ -1,3 +1,19 @@
+/*
+ * Copyright 2022-2026 lll69
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package lll69.analyze.v2;
 
 import android.app.ProgressDialog;
@@ -26,18 +42,18 @@ import java.util.zip.GZIPOutputStream;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SearchView;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import androidx.viewpager.widget.ViewPager;
 
 import lll69.analyze.App;
+import lll69.analyze.BaseActivity;
 import lll69.analyze.R;
 
 import static lll69.analyze.v2.AnalyzeService2.EXTRA_PATH;
 
-public class AnalyzeActivity2 extends AppCompatActivity implements Runnable, ViewPager.OnPageChangeListener, OnItemClickListener, OnItemLongClickListener, PathEditorView.OnItemClickListener {
+public class AnalyzeActivity2 extends BaseActivity implements Runnable, ViewPager.OnPageChangeListener, OnItemClickListener, OnItemLongClickListener, PathEditorView.OnItemClickListener {
     static final Comparator<FileItem> COMPARATOR = SortDialog.SIZE_COMPARATOR_REVERSE;
     static final Comparator<FileItem> COMPARATOR_REVERSE = SortDialog.SIZE_COMPARATOR;
     static final FileItem[] EMPTY_FILE_ITEM = new FileItem[0];

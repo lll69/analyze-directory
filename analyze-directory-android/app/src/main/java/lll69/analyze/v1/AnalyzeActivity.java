@@ -1,3 +1,19 @@
+/*
+ * Copyright 2022-2026 lll69
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package lll69.analyze.v1;
 
 import android.annotation.SuppressLint;
@@ -27,7 +43,6 @@ import java.util.Date;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.ToolBarUtils;
 import androidx.core.content.res.TypedArrayUtils;
 import androidx.core.widget.ContentLoadingProgressBar;
@@ -35,6 +50,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import lll69.analyze.App;
+import lll69.analyze.BaseActivity;
 import lll69.analyze.R;
 import lll69.fileexplorer.FileExplorerView;
 
@@ -42,7 +58,7 @@ import static androidx.recyclerview.widget.RecyclerView.VERTICAL;
 import static lll69.analyze.v1.AnalyzeService.EXTRA_PATH;
 import static lll69.analyze.v1.Utils.formatSize;
 
-public class AnalyzeActivity extends AppCompatActivity {
+public class AnalyzeActivity extends BaseActivity {
     MaterialToolbar toolbar;
     RecyclerView recyclerView;
     ContentLoadingProgressBar progressBar;
