@@ -15,11 +15,14 @@ import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.tabs.TabLayout;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.text.DateFormat;
 import java.util.*;
 import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.zip.GZIPOutputStream;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -667,8 +670,11 @@ public class AnalyzeActivity2 extends AppCompatActivity implements Runnable, Vie
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        switch (item.getItemId()) {
-            case R.id.save: {
+        int itemId = item.getItemId();
+        switch (itemId) {
+            case R.id.save:
+            case R.id.save_gz: {
+                final boolean isGz = itemId == R.id.save_gz;
                 final ProgressDialog d = new ProgressDialog(this);
                 d.setProgressStyle(ProgressDialog.STYLE_SPINNER);
                 d.show();
@@ -680,8 +686,23 @@ public class AnalyzeActivity2 extends AppCompatActivity implements Runnable, Vie
                             saveDir = getFilesDir();
                         }
                         File savedDir = saveDir;
-                        Exception result = thread.saveJson(new File(savedDir,
-                                System.currentTimeMillis() + ".json").getPath());
+                        Exception result;
+                        if (!isGz) {
+                            result = thread.saveJson(new File(savedDir,
+                                    System.currentTimeMillis() + ".json").getPath());
+                        } else {
+                            Exception realResult = null;
+                            try (
+                                    FileOutputStream fo = new FileOutputStream(new File(savedDir,
+                                            System.currentTimeMillis() + ".json.gz"));
+                                    GZIPOutputStream gzOut = new GZIPOutputStream(fo)
+                            ) {
+                                thread.saveJson(gzOut);
+                            } catch (Exception e) {
+                                realResult = e;
+                            }
+                            result = realResult;
+                        }
                         runOnUiThread(new Runnable() {
                             @Override
                             public void run() {

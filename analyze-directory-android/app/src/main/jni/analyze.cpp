@@ -13,12 +13,6 @@
 #include "rapidjson/filewritestream.h"
 #include "analyze.h"
 
-#define JSON_VERSION "2.0"
-#define VERSION "2.1.2"
-#define GENERATOR VERSION "-c"
-#define PROGRAM "lll69.analyze.v2"
-#define SEPARATOR "/"
-
 std::vector<FileItem> itemVec;
 
 void fillItem(char *path, FileItem &item) {
@@ -66,7 +60,10 @@ int analyze(const char *path, std::vector<FileItem> &itemVec) {
         dirent *child;
         while ((child = readdir(dir)) != NULL) {
             if (strcmp(".", child->d_name) == 0 || strcmp("..", child->d_name) == 0)continue;
-            if (strcmp("dev", child->d_name) == 0 || strcmp("proc", child->d_name) == 0 || strcmp("sys", child->d_name) == 0 || strcmp("media", child->d_name) == 0 || strcmp("mnt", child->d_name) == 0)continue;
+            if (strcmp("dev", child->d_name) == 0 || strcmp("proc", child->d_name) == 0 ||
+                strcmp("sys", child->d_name) == 0 || strcmp("media", child->d_name) == 0 ||
+                strcmp("mnt", child->d_name) == 0)
+                continue;
             Temp t{};
             t.index = itemVec.size();
             t.item.parent = t0.index;
@@ -83,7 +80,8 @@ int analyze(const char *path, std::vector<FileItem> &itemVec) {
                 FileItem item = t.item;
                 while (item.parent != -1) {
                     itemVec[item.parent].size += t.item.size;
-                    itemVec[item.parent].lastModMillis = std::max(itemVec[item.parent].lastModMillis, t.item.lastModMillis);
+                    itemVec[item.parent].lastModMillis = std::max(
+                            itemVec[item.parent].lastModMillis, t.item.lastModMillis);
                     item = itemVec[item.parent];
                 }
             }
@@ -121,7 +119,8 @@ int analyze(const char *path, std::vector<FileItem> &itemVec) {
                 FileItem item = t.item;
                 while (item.parent != -1) {
                     itemVec[item.parent].size += t.item.size;
-                    itemVec[item.parent].lastModMillis = std::max(itemVec[item.parent].lastModMillis, t.item.lastModMillis);
+                    itemVec[item.parent].lastModMillis = std::max(
+                            itemVec[item.parent].lastModMillis, t.item.lastModMillis);
                     item = itemVec[item.parent];
                 }
             }
@@ -132,92 +131,11 @@ int analyze(const char *path, std::vector<FileItem> &itemVec) {
     return count;
 }
 
-void writeJsonDesc(rapidjson::Writer<rapidjson::FileWriteStream> &writer) {
-    writer.Key("desc");
-    writer.StartObject();
-    writer.Key("n");
-    writer.String("name");
-    writer.Key("s");
-    writer.String("size");
-    writer.Key("d");
-    writer.String("depth");
-    writer.Key("p");
-    writer.String("parent");
-    writer.Key("c");
-    writer.String("childCount");
-    writer.Key("m");
-    writer.String("lastModified");
-    writer.Key("f");
-    {
-        writer.StartObject();
-        writer.Key("DIR");
-        writer.Int(TYPE_DIR);
-        writer.Key("LINK");
-        writer.Int(TYPE_LINK);
-        writer.Key("IRUSR");
-        writer.Int(PERM_OWNER_READ);
-        writer.Key("IWUSR");
-        writer.Int(PERM_OWNER_WRITE);
-        writer.Key("IXUSR");
-        writer.Int(PERM_OWNER_EXEC);
-        writer.Key("IRGRP");
-        writer.Int(PERM_GROUP_READ);
-        writer.Key("IWGRP");
-        writer.Int(PERM_GROUP_WRITE);
-        writer.Key("IXGRP");
-        writer.Int(PERM_GROUP_EXEC);
-        writer.Key("IROTH");
-        writer.Int(PERM_OTHERS_READ);
-        writer.Key("IWOTH");
-        writer.Int(PERM_OTHERS_WRITE);
-        writer.Key("IXOTH");
-        writer.Int(PERM_OTHERS_EXEC);
-        writer.EndObject();
-    }
-    writer.EndObject();
-}
-
 bool writeJson(FILE *outJson, const char *rootPath, std::vector<FileItem> &itemVec) {
     if (outJson != NULL) {
         char buffer[65536];
         rapidjson::FileWriteStream outStream(outJson, buffer, sizeof(buffer));
-        rapidjson::Writer<rapidjson::FileWriteStream> writer(outStream);
-        writer.StartObject();
-        writer.Key("version");
-        writer.String(JSON_VERSION);
-        writer.Key("program");
-        writer.String(PROGRAM);
-        writer.Key("gen");
-        writer.String(GENERATOR);
-        writer.Key("separator");
-        writer.String(SEPARATOR);
-        writer.Key("path");
-        writer.String(rootPath);
-        writeJsonDesc(writer);
-        writer.Key("data");
-        writer.StartArray();
-        for (FileItem &item:itemVec) {
-            writer.StartObject();
-            writer.Key("f");
-            writer.Int(item.flags);
-            writer.Key("n");
-            writer.String(item.name);
-            writer.Key("s");
-            writer.Int64(item.size);
-            writer.Key("d");
-            writer.Int(item.depth);
-            writer.Key("p");
-            writer.Int(item.parent);
-            writer.Key("c");
-            writer.Int(item.childCount);
-            writer.Key("m");
-            writer.Int64(item.lastModMillis);
-            writer.EndObject();
-        }
-        writer.EndArray();
-        writer.EndObject();
-        writer.Flush();
-        outStream.Flush();
+        writeJsonToStream(outStream, rootPath, itemVec);
         fclose(outJson);
         return true;
     } else {
@@ -255,7 +173,8 @@ int main(int argc, char *argv[]) {
     }
     fprintf(stderr, "Start analyze %s\n", realPath);
     int count = analyze(realPath, itemVec);
-    fprintf(stderr, "Analyze finished! Folder count: %d, Total count: %d\n", count, (int) itemVec.size());
+    fprintf(stderr, "Analyze finished! Folder count: %d, Total count: %d\n", count,
+            (int) itemVec.size());
     fprintf(stderr, "Writing to %s\n", jsonPath);
     if (writeJson(outJson, realPath, itemVec)) {
         fprintf(stderr, "Success\n");

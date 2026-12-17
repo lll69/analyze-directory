@@ -11,4 +11,5 @@ include $(BUILD_EXECUTABLE)
 include $(CLEAR_VARS)
 LOCAL_MODULE:= analyze
 LOCAL_SRC_FILES:= analyze.cpp analyze_java.cpp
+LOCAL_CFLAGS += -fexceptions
 include $(BUILD_SHARED_LIBRARY)

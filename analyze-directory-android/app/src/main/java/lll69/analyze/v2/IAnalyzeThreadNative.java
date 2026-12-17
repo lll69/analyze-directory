@@ -16,6 +16,8 @@
 
 package lll69.analyze.v2;
 
+import java.io.IOException;
+import java.io.OutputStream;
 import java.util.ArrayList;
 
 public interface IAnalyzeThreadNative {
@@ -44,6 +46,13 @@ public interface IAnalyzeThreadNative {
      * @return 成功为null
      */
     Exception saveJson(String writePath);
+
+    /**
+     * 保存JSON
+     *
+     * @param out 写入JSON
+     */
+    void saveJson(OutputStream out) throws Exception;
 
     /**
      * @return 项目总数

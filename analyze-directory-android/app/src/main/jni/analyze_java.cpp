@@ -4,13 +4,14 @@
 #include <jni.h>
 
 #include "analyze.h"
+#include "analyze_java_stream.h"
 
 std::map<int, std::vector<FileItem>> map;
 
 jfieldID hashId;
-jclass itemClass, native2Class, oobClass, npeClass;
+jclass itemClass, native2Class, oobClass, npeClass, outStreamClass;
 jfieldID itemFlagsId, itemSizeId, itemDepthId, itemParentId, itemChildId, itemNameId, itemLastModId;
-jmethodID itemNewId, itemCreateNativeStringId;
+jmethodID itemNewId, itemCreateNativeStringId, outStreamWriteId;
 
 void nullThrow(JNIEnv *env, const char *name) {
     char info[NAME_MAX];
@@ -30,14 +31,21 @@ void largeThrow(JNIEnv *env, const char *name, int size, int req) {
     env->ThrowNew(oobClass, info);
 }
 
+bool jStreamWrite(JNIEnv *env, jobject jStream, jbyteArray buffer, jint len) {
+    env->CallVoidMethod(jStream, outStreamWriteId, buffer, 0, len);
+    return !env->ExceptionCheck();
+}
+
 extern "C" JNIEXPORT void JNICALL
 Java_lll69_analyze_v2_AnalyzeNative2_nativeInitClass(JNIEnv *env, jclass clazz) {
     native2Class = (jclass) (env->NewGlobalRef(clazz));
     hashId = env->GetFieldID(native2Class, "id", "I");
     oobClass = (jclass) (env->NewGlobalRef(env->FindClass("java/lang/IndexOutOfBoundsException")));
     npeClass = (jclass) (env->NewGlobalRef(env->FindClass("java/lang/NullPointerException")));
+    outStreamClass = (jclass) (env->NewGlobalRef(env->FindClass("java/io/OutputStream")));
     itemClass = (jclass) (env->NewGlobalRef(env->FindClass("lll69/analyze/v2/FileItem")));
     itemNewId = env->GetMethodID(itemClass, "<init>", "()V");
+    outStreamWriteId = env->GetMethodID(outStreamClass, "write", "([BII)V");
     itemCreateNativeStringId = env->GetMethodID(native2Class, "createNativeString",
                                                 "(I)Ljava/lang/CharSequence;");
     itemFlagsId = env->GetFieldID(itemClass, "flags", "I");
@@ -258,8 +266,8 @@ Java_lll69_analyze_v2_AnalyzeNative2_copyItems(JNIEnv *env, jobject thiz, jobjec
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_lll69_analyze_v2_AnalyzeNative2_saveJson(JNIEnv *env, jobject thiz, jstring root_path,
-                                              jstring write_path) {
+Java_lll69_analyze_v2_AnalyzeNative2_saveJson__Ljava_lang_String_2Ljava_lang_String_2(
+        JNIEnv *env, jobject thiz, jstring root_path, jstring write_path) {
     const char *rootPath = env->GetStringUTFChars(root_path, NULL);
     const char *writePath = env->GetStringUTFChars(write_path, NULL);
     bool result = writeJson(writePath, rootPath, map[env->GetIntField(thiz, hashId)]);
@@ -267,6 +275,20 @@ Java_lll69_analyze_v2_AnalyzeNative2_saveJson(JNIEnv *env, jobject thiz, jstring
     env->ReleaseStringUTFChars(root_path, rootPath);
     env->ReleaseStringUTFChars(write_path, writePath);
     return result ? 0 : err;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_lll69_analyze_v2_AnalyzeNative2_saveJson__Ljava_lang_String_2Ljava_io_OutputStream_2(
+        JNIEnv *env, jobject thiz, jstring root_path, jobject j_stream) {
+    const char *rootPath = env->GetStringUTFChars(root_path, NULL);
+    try {
+        char buffer[65536];
+        JFileWriteStream stream(env, j_stream, buffer, sizeof(buffer));
+        writeJsonToStream(stream, rootPath, map[env->GetIntField(thiz, hashId)]);
+    } catch (bool) {
+        // java exception
+    }
+    env->ReleaseStringUTFChars(root_path, rootPath);
 }
 
 extern "C" JNIEXPORT void JNICALL

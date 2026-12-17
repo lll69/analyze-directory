@@ -27,4 +27,7 @@
     <item
         android:id="@+id/save"
         android:title="@string/save_json" />
+    <item
+        android:id="@+id/save_gz"
+        android:title="@string/save_json_gz" />
 </menu>

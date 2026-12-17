@@ -1,5 +1,6 @@
 package lll69.analyze.v2;
 
+import java.io.OutputStream;
 import java.util.ArrayList;
 
 public class AnalyzeThreadJson implements IAnalyzeThreadNative {
@@ -39,6 +40,11 @@ public class AnalyzeThreadJson implements IAnalyzeThreadNative {
     @Override
     public Exception saveJson(String writePath) {
         return new AnalyzeNative2.ErrnoException(ENOENT);
+    }
+
+    @Override
+    public void saveJson(OutputStream out) {
+        throw new AnalyzeNative2.ErrnoException(ENOENT);
     }
 
     @Override

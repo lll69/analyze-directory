@@ -31,7 +31,8 @@
     <string name="copied">已复制到剪贴板</string>
     <string name="copied_format">已复制 %s</string>
     <string name="save">保存</string>
-    <string name="save_json">结果导出到 JSON 文件</string>
+    <string name="save_json">结果导出到 json 文件</string>
+    <string name="save_json_gz">结果导出到 json.gz 文件</string>
     <string name="save_success">成功保存到 %s</string>
     <string name="save_failed">保存失败: %s 到 %s</string>
     <string name="copy_file_name">复制文件名</string>
@@ -71,7 +72,7 @@
     <string name="json_error_no_data">错误: 没有数据</string>
     <string name="json_error_version">错误: JSON版本%s不支持</string>
     <string name="load_json">打开JSON</string>
-    <string name="load_json_v2">打开 JSON(v2.0)</string>
+    <string name="load_json_v2">打开 json/json.gz (v2.0)</string>
     <string name="view_json_new">打开新版界面</string>
     <string name="load_json_as_json">以 json 打开</string>
     <string name="load_json_as_gz">以 json.gz 打开</string>

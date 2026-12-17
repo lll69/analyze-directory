@@ -1,5 +1,7 @@
 package lll69.analyze.v2;
 
+import java.io.IOException;
+import java.io.OutputStream;
 import java.lang.annotation.Native;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -127,7 +129,18 @@ public class AnalyzeNative2 {
         return saveJson(lastPath, writePath);
     }
 
+    /**
+     * 保存JSON
+     *
+     * @param jStream 写入JSON
+     */
+    public void saveJson(OutputStream jStream) throws IOException {
+        saveJson(lastPath, jStream);
+    }
+
     private native int saveJson(String rootPath, String writePath);
+
+    private native void saveJson(String rootPath, OutputStream jStream) throws IOException;
 
     /**
      * 清除结果
