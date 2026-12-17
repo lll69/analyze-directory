@@ -13,7 +13,8 @@
     <string name="analyzing">正在分析</string>
     <string name="analyze_finished">分析完成%1$s</string>
     <string name="grant_permission">请授予“%s”权限</string>
-    <string name="internal_storage">内部存储</string>
+    <string name="internal_storage">存储</string>
+    <string name="internal_storage_android_data">存储/Android/data</string>
     <string name="input_path">输入路径</string>
     <string name="paste">粘贴</string>
     <string name="ok">确定</string>

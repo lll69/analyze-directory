@@ -26,6 +26,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+
 import lll69.analyze.v1.Utils;
 import lll69.analyze.v2.AnalyzeActivity2;
 import lll69.analyze.v2.AnalyzeService2;
@@ -53,6 +54,7 @@ public class MainActivity extends AppCompatActivity implements AdapterView.OnIte
         setContentView(R.layout.activity_main);
         items = new ArrayList<>();
         items.add(Environment.getExternalStorageDirectory().getPath());
+        items.add(Environment.getExternalStorageDirectory().getPath() + "/Android/" + '\u200b' + "data");
         items.add(CHOOSE);
         items.add(OPEN_JSON_V2);
         items.add(COPY_COMMAND);
@@ -70,6 +72,8 @@ public class MainActivity extends AppCompatActivity implements AdapterView.OnIte
                     item = getString(R.string.copy_analyze_command);
                 } else if (position == 0) {
                     item = getString(R.string.internal_storage);
+                } else if (position == 1) {
+                    item = getString(R.string.internal_storage_android_data);
                 }
                 return item;
             }
