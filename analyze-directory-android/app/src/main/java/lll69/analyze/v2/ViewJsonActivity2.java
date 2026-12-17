@@ -114,11 +114,11 @@ public class ViewJsonActivity2 extends BaseActivity {
         }
     }
 
-    void openJson() {
-        startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_DEFAULT), REQUEST_OLD);
+    void openJsonNew() {
+        openJson(true);
     }
 
-    private void openJsonNew() {
+    void openJson(boolean isNew) {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
         HorizontalScrollView scrollView = new HorizontalScrollView(this);
@@ -132,19 +132,19 @@ public class ViewJsonActivity2 extends BaseActivity {
         l.addView(v);
         v.bind(p);
         v.onRefresh();
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setView(l)
-                .setPositiveButton(R.string.system, (d, w) -> {
-                    startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_DEFAULT), REQUEST_NEW);
-                })
-                .setNegativeButton(R.string.old_version, (d, w) -> openJson())
-                .setNeutralButton(R.string.cancel, null)
-                .create();
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setView(l);
+        builder.setPositiveButton(R.string.system, (d, w) -> {
+            startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_DEFAULT), isNew ? REQUEST_NEW : REQUEST_OLD);
+        });
+        if (isNew) builder.setNegativeButton(R.string.old_version, (d, w) -> openJson(false));
+        builder.setNeutralButton(R.string.cancel, null);
+        AlertDialog dialog = builder.create();
         v.setFileClickListener(new OnFileClickListener() {
             @Override
             public void onFileClick(File file) {
                 dialog.dismiss();
-                openGzOptionDialog(Uri.fromFile(file), true);
+                openGzOptionDialog(Uri.fromFile(file), isNew);
             }
         });
         dialog.show();
