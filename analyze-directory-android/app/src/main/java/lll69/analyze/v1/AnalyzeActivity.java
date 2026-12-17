@@ -19,7 +19,6 @@ import android.widget.Toast;
 import com.google.android.material.appbar.MaterialToolbar;
 
 import java.io.File;
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -29,7 +28,7 @@ import java.util.Date;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.Toolbar;
+import androidx.appcompat.widget.ToolBarUtils;
 import androidx.core.content.res.TypedArrayUtils;
 import androidx.core.widget.ContentLoadingProgressBar;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -80,17 +79,11 @@ public class AnalyzeActivity extends AppCompatActivity {
         setTitle(" ");
         toolbar.setTitle(" ");
         toolbar.setSubtitle(" ");
-        try {
-            Field f = Toolbar.class.getDeclaredField("mSubtitleTextView");
-            f.setAccessible(true);
-            TextView v = (TextView) f.get(toolbar);
-            v.setEllipsize(TextUtils.TruncateAt.START);
-            f = Toolbar.class.getDeclaredField("mTitleTextView");
-            f.setAccessible(true);
-            v = (TextView) f.get(toolbar);
-            v.setEllipsize(TextUtils.TruncateAt.START);
-        } catch (Throwable e) {
-            e.printStackTrace();
+        {
+            TextView v = ToolBarUtils.getTitleTextView(toolbar);
+            if (v != null) v.setEllipsize(TextUtils.TruncateAt.START);
+            v = ToolBarUtils.getSubtitleTextView(toolbar);
+            if (v != null) v.setEllipsize(TextUtils.TruncateAt.START);
         }
         thread = null;
         recyclerView.setAdapter(adapter = new Adapter());
