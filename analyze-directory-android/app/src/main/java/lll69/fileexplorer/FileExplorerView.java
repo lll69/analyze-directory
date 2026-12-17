@@ -1,4 +1,18 @@
-
+/*
+ * Copyright 2022-2026 lll69
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 package lll69.fileexplorer;
 
@@ -8,6 +22,8 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.res.ColorStateList;
 import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
 import android.util.AttributeSet;
 import android.view.View;
 import android.webkit.MimeTypeMap;
@@ -19,6 +35,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -168,7 +185,9 @@ public class FileExplorerView
                     list.add(adapter.new ItemInfo(apk));
             }
         } else if (path.equals("/data/user")) {
-
+            list.add(adapter.new ItemInfo(new File("/data/user/0")));
+        } else if (path.equals("/data/user_de")) {
+            list.add(adapter.new ItemInfo(new File("/data/user_de/0")));
         } else if (path.equals("/data/data") || path.startsWith("/data/user")) {
             if (path.startsWith("/data/user")) {
                 String[] s = path.split(FILE_SEP_STR);
@@ -191,6 +210,12 @@ public class FileExplorerView
             File apk = new File(path + FILE_SEP + BuildConfig.APPLICATION_ID);
             if (apk.exists())
                 list.add(adapter.new ItemInfo(apk));
+        } else if (path.equals(new File(Environment.getExternalStorageDirectory(), "Android/data").getPath())) {
+            // try to list Android/[U+200B]data
+            if (Build.VERSION.SDK_INT >= 29) {
+                File newPath = new File(path.replace("Android/data", "Android/" + '\u200b' + "data"));
+                list.add(adapter.new ItemInfo(newPath));
+            }
         }
     }
 
