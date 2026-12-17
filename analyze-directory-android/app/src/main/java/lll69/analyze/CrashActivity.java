@@ -20,8 +20,11 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.method.ScrollingMovementMethod;
 import android.view.ActionMode;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -41,14 +44,39 @@ public final class CrashActivity extends Activity {
         } catch (Throwable e) {
             e.printStackTrace();
         }
-        ScrollView sv = new ScrollView(this);
-        TextView tv = new CrashTextView(this);
-        tv.setLayoutParams(new ScrollView.LayoutParams(MATCH_PARENT, WRAP_CONTENT));
-        sv.addView(tv);
-        setContentView(sv);
+        ScrollView sv = null;
         try {
-            final String infoOrigin = getIntent().getStringExtra(EXTRA_INFO);
-            String summary = getIntent().getStringExtra(EXTRA_SUMMARY);
+            // ScrollView initializes EdgeEffect in constructor so OutOfMemoryError is possible
+            sv = new ScrollView(this);
+        } catch (OutOfMemoryError ignored) {
+        }
+        TextView tv = new CrashTextView(this);
+        if (sv == null) {
+            try {
+                tv.setMovementMethod(ScrollingMovementMethod.getInstance());
+            } catch (OutOfMemoryError ignored) {
+            }
+            setContentView(tv);
+        } else {
+            try {
+                tv.setLayoutParams(new ScrollView.LayoutParams(MATCH_PARENT, WRAP_CONTENT));
+            } catch (OutOfMemoryError ignored) {
+            }
+            try {
+                sv.addView(tv);
+                setContentView(sv);
+            } catch (OutOfMemoryError e) {
+                try {
+                    tv.setMovementMethod(ScrollingMovementMethod.getInstance());
+                } catch (OutOfMemoryError ignored) {
+                }
+                setContentView(tv);
+            }
+        }
+        try {
+            Intent intent = getIntent();
+            final String infoOrigin = intent.getStringExtra(EXTRA_INFO);
+            String summary = intent.getStringExtra(EXTRA_SUMMARY);
             summary = getString(R.string.crash_info) + summary;
             tv.setText(summary);
             if (infoOrigin == null) {
