@@ -65,11 +65,13 @@ public class FilesAdapter extends BaseTextAdapter<FilesAdapter.ItemHolder, Files
         Drawable smallIcon;
         Runnable refreshIcons = () -> {
         };
+        boolean isDirectory;
 
         public ItemInfo(File file) {
             this.file = file;
             title = fileName = file.getName();
-            if (!file.isDirectory()) {
+            isDirectory = file.isDirectory();
+            if (!isDirectory) {
                 iconRes = R.drawable.ic_insert_drive_file_48dp;
                 try {
                     setFileIcon();
@@ -82,7 +84,7 @@ public class FilesAdapter extends BaseTextAdapter<FilesAdapter.ItemHolder, Files
                 } catch (Exception e) {
                     e.printStackTrace();
                 }
-            } else if (file.isDirectory()) {
+            } else {
                 iconRes = R.drawable.ic_folder_48dp;
                 summaryRes = R.string.folder;
                 try {
@@ -246,7 +248,11 @@ public class FilesAdapter extends BaseTextAdapter<FilesAdapter.ItemHolder, Files
 
         @Override
         public int compare(ItemInfo o1, ItemInfo o2) {
-            return Collator.getInstance().compare(o1.fileName, o2.fileName);
+            int result = o1.isDirectory == o2.isDirectory ? 0 : o1.isDirectory ? -1 : 1;
+            if (result != 0) return result;
+            result = o1.fileName.compareToIgnoreCase(o2.fileName);
+            if (result != 0) return result;
+            return o1.fileName.compareTo(o2.fileName);
         }
     }
 
